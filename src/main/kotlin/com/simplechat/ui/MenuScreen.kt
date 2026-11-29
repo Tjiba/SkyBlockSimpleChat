@@ -36,6 +36,8 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private var topTab: String? = null
     private val items = ArrayList<Item>()
     private var scroll = 0
+    // La nav défile aussi : catégories + onglets dépliés peuvent dépasser une petite fenêtre.
+    private var navScroll = 0
     // L'aperçu défile à part : sa hauteur dépend du rendu (retours à la ligne), bornée au dessin.
     private var previewScroll = 0
     private var previewMax = 0
@@ -67,8 +69,6 @@ class MenuScreen(private val parent: Screen?) : Screen(
             Screens.textInputFocus(this, value || focused != null)
         }
 
-    init { select(null) }
-
     private enum class Kind { TOGGLE, DROPDOWN, TEXT, NUMBER, COLOR }
     private sealed class Item
     private class Header(val title: String) : Item()
@@ -88,13 +88,17 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private sealed class PreviewEntry
     private class PreviewHeader(val title: String) : PreviewEntry()
     private class PreviewText(val text: Component, val hover: Component?, val owner: String? = null) : PreviewEntry()
-    private class Rect(val key: String?, val label: String, val x1: Int, val y1: Int, val x2: Int, val y2: Int)
+    /** Ligne de nav : une page (catégorie + onglet), ou l'en-tête d'un bloc. */
+    private class NavRow(val key: String?, val label: String, val x1: Int, val y1: Int, val x2: Int, val y2: Int,
+                         val tab: String? = null, val header: Boolean = false, val primary: Boolean = false)
+    /** Bloc de nav. primary = la catégorie dont les onglets portent le menu (SkyBlock). */
+    private class NavGroup(val title: String, val items: List<Pair<String?, String?>>, val primary: Boolean)
 
     private val headerH = 22
 
     // --- fenêtre + régions (centrée, recalculée à chaque frame) ---
-    private fun winW() = (width - 20).coerceAtMost(680)
-    private fun winH() = (height - 20).coerceAtMost(380)
+    private fun winW() = (width - 20).coerceAtMost(700)
+    private fun winH() = (height - 20).coerceAtMost(400)
     private fun winX() = (width - winW()) / 2
     private fun winY() = (height - winH()) / 2
     private fun regionTop() = winY() + MenuTheme.TITLE_H
@@ -108,21 +112,11 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private fun settingsX2() = if (showPreview()) mainX1() + (((mainX2() - mainX1()) - MenuTheme.GAP) * 0.58f).toInt() else mainX2()
     private fun previewX1() = settingsX2() + MenuTheme.GAP
     private fun widgetW() = minOf(MenuTheme.WIDGET_W, (settingsX2() - mainX1()) / 2)
-    private val topTabH = 18
-    private val topTabGap = 4
-    /** Largeur d'un onglet : son texte plus le remplissage. */
-    private fun topTabW(tab: String) = font.width(tab) + 12
-    // Un seul onglet (Lobby, System) : pas de barre d'onglets à dessiner.
-    private fun hasTopTabs() = searchQuery.isEmpty() && (VIEWS[currentCategory]?.size ?: 0) > 1
     private fun searchRect(): IntArray {
         val wr = winX() + winW()
         return intArrayOf(wr - 150, winY() + 5, wr - 26, winY() + 19)
     }
-    // Déduit des onglets eux-mêmes : ils peuvent tenir sur plusieurs lignes, la liste descend d'autant.
-    private fun listTop(): Int {
-        val tabs = topTabRects()
-        return if (tabs.isEmpty()) regionTop() + 4 else tabs.maxOf { it.y2 } + 6
-    }
+    private fun listTop() = regionTop() + 4
     private fun viewportH() = regionBottom() - listTop()
     private fun contentHeight() = items.sumOf { if (it is Header) headerH else MenuTheme.ROW_H } + 6
     private fun maxScroll() = maxOf(0, contentHeight() - viewportH())
@@ -179,6 +173,10 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private val bulkEntries = HashMap<String, ConfigEntry>()
     // Groupes dépliés. Repliés par défaut : la page reste courte, le détail est à un clic.
     private val expanded = HashSet<String>()
+
+    // Après les champs qu'il remplit : construire la page ouvre les barres de groupe, et une
+    // init en tête de classe les trouverait encore nulles.
+    init { select(HOME.takeIf { it in Settings.categories }) }
 
     /** Barre d'un groupe : une liste déroulante qui recopie son choix dans toutes ses phrases. */
     private fun bulkRow(groupId: String): Setting? {
@@ -347,18 +345,13 @@ class MenuScreen(private val parent: Screen?) : Screen(
         PreviewText(SegRender.toComponent(segs),
             hover?.let { SegRender.toComponent(LegacyText.parse(it)) }, owner)
 
-    private fun select(id: String?) {
+    private fun select(id: String?, tab: String? = null) {
         currentCategory = id
-        topTab = VIEWS[id]?.keys?.first()
+        topTab = tab ?: VIEWS[id]?.keys?.first()
         searchQuery = ""; searchFocused = false
         scroll = 0; previewScroll = 0; focused = null; openDropdown = null; picker = null
         refresh()
-    }
-
-    private fun selectTop(tab: String) {
-        topTab = tab
-        scroll = 0; previewScroll = 0; focused = null; openDropdown = null; picker = null
-        refresh()
+        ensureNavVisible()
     }
 
     // Écrit dès le clic : un jeu tué avec le menu ouvert ne doit pas emporter le réglage.
@@ -410,25 +403,38 @@ class MenuScreen(private val parent: Screen?) : Screen(
     }
 
     private fun renderNav(gfx: GuiGraphicsExtractor, mx: Int, my: Int) {
+        val top = regionTop(); val bot = regionBottom()
+        navScroll = navScroll.coerceIn(0, maxNavScroll())
+        gfx.enableScissor(sideX1(), top, sideX2(), bot)
         for (n in navRects()) {
-            val on = n.key == currentCategory
-            val hover = inRect(mx, my, n.x1, n.y1, n.x2, n.y2)
-            if (on) rr(gfx, n.x1, n.y1, n.x2, n.y2, 5, MenuTheme.ACCENT)
-            else if (hover) rr(gfx, n.x1, n.y1, n.x2, n.y2, 5, MenuTheme.NAV_HOVER)
-            gfx.text(font, n.label, n.x1 + 8, n.y1 + (n.y2 - n.y1 - font.lineHeight) / 2, if (on) MenuTheme.TEXT_TITLE else MenuTheme.TEXT_DIM)
+            if (n.y2 < top || n.y1 > bot) continue
+            if (n.header) {
+                gfx.text(font, "§l${n.label}", n.x1 + 3, n.y2 - font.lineHeight, MenuTheme.TEXT_FAINT)
+                continue
+            }
+            val on = isActive(n)
+            val hover = inRect(mx, my, n.x1, n.y1, n.x2, n.y2) && my in top..bot
+            val accent = if (n.primary) MenuTheme.tabAccent(n.tab) else MenuTheme.ACCENT
+            if (on) rr(gfx, n.x1, n.y1, n.x2, n.y2, 4, accent)
+            else if (hover) rr(gfx, n.x1, n.y1, n.x2, n.y2, 4, MenuTheme.NAV_HOVER)
+            // Au repos, une page SkyBlock garde un liseré de sa teinte : la couleur de l'onglet
+            // se lit dans la nav, pas seulement une fois dedans.
+            if (n.primary && !on) rr(gfx, n.x1 + 1, n.y1 + 3, n.x1 + 3, n.y2 - 3, 1, MenuTheme.fade(accent, 0x99))
+            gfx.text(font, n.label, n.x1 + if (n.primary) 9 else 7, n.y1 + (n.y2 - n.y1 - font.lineHeight) / 2,
+                when { on -> MenuTheme.TEXT_TITLE; n.primary -> MenuTheme.TEXT; else -> MenuTheme.TEXT_DIM })
+        }
+        gfx.disableScissor()
+        if (maxNavScroll() > 0) {
+            val vh = bot - top
+            val thumbH = maxOf(10, vh * vh / navContentH())
+            val thumbY = top + (vh - thumbH) * navScroll / maxNavScroll()
+            rr(gfx, sideX2() - 2, thumbY, sideX2(), thumbY + thumbH, 1, MenuTheme.SCROLL_THUMB)
         }
     }
 
     private fun renderSettings(gfx: GuiGraphicsExtractor, mx: Int, my: Int) {
         val x1 = mainX1(); val x2 = settingsX2(); val top = regionTop(); val bot = regionBottom()
         rr(gfx, x1, top, x2, bot, 6, MenuTheme.CARD)
-        for (t in topTabRects()) {
-            val on = t.key == topTab
-            val hover = inRect(mx, my, t.x1, t.y1, t.x2, t.y2)
-            rr(gfx, t.x1, t.y1, t.x2, t.y2, 5,
-                if (on) MenuTheme.tabAccent(t.key) else if (hover) MenuTheme.FIELD_HOVER else MenuTheme.SUBTAB_IDLE)
-            gfx.centeredText(font, t.label, (t.x1 + t.x2) / 2, t.y1 + (topTabH - font.lineHeight) / 2, if (on) MenuTheme.TEXT_TITLE else MenuTheme.TEXT_DIM)
-        }
         gfx.enableScissor(x1, listTop(), x2, bot)
         scroll = scroll.coerceIn(0, maxScroll())
         eachItem { item, itop, h ->
@@ -663,9 +669,13 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
         if (inRect(mx, my, winX() + winW() - 20, winY() + 6, winX() + winW() - 6, winY() + 20)) { onClose(); return true }
 
-        for (n in navRects()) if (inRect(mx, my, n.x1, n.y1, n.x2, n.y2)) { select(n.key); return true }
-        for (t in topTabRects()) if (inRect(mx, my, t.x1, t.y1, t.x2, t.y2)) { selectTop(t.key!!); return true }
-
+        if (my in regionTop()..regionBottom()) {
+            for (n in navRects()) {
+                if (n.header || !inRect(mx, my, n.x1, n.y1, n.x2, n.y2)) continue
+                select(n.key, n.tab)
+                return true
+            }
+        }
 
         if (inRect(mx, my, mainX1(), listTop(), settingsX2(), regionBottom())) {
             // On repère la ligne cliquée AVANT d'agir : déplier un groupe reconstruit `items`,
@@ -867,6 +877,10 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
         openDropdown = null; picker = null
+        if (inRect(mouseX.toInt(), mouseY.toInt(), sideX1(), regionTop(), sideX2(), regionBottom())) {
+            navScroll = (navScroll - (scrollY * MenuTheme.NAV_H).toInt()).coerceIn(0, maxNavScroll())
+            return true
+        }
         if (inRect(mouseX.toInt(), mouseY.toInt(), mainX1(), listTop(), settingsX2(), regionBottom())) {
             scroll = (scroll - (scrollY * MenuTheme.ROW_H).toInt()).coerceIn(0, maxScroll())
             return true
@@ -924,45 +938,67 @@ class MenuScreen(private val parent: Screen?) : Screen(
         Settings.save()
     }
 
-    /** Onglets du haut, repliés sur plusieurs lignes plutôt que de sortir du panneau. */
-    private fun topTabRects(): List<Rect> {
-        val res = ArrayList<Rect>()
-        if (!hasTopTabs()) return res
-        val tabs = VIEWS[currentCategory]?.keys?.toList() ?: return res
-        val left = mainX1() + 4
-        var y = regionTop() + 4
-        for (row in MenuLayout.tabRows(tabs, settingsX2() - 4 - left, topTabGap, ::topTabW)) {
-            var x = left
-            for (t in row) {
-                val w = topTabW(t)
-                res.add(Rect(t, t, x, y, x + w, y + topTabH))
-                x += w + topTabGap
+    /** Une catégorie assez fournie pour se découper en onglets : ils deviennent ses lignes de nav. */
+    private fun hasTabs(id: String?) = (VIEWS[id]?.size ?: 0) > 1
+
+    private fun navLabel(id: String?, tab: String?) = tab ?: NAV_LABELS[id] ?: categoryTitle(id)
+
+    private fun isActive(row: NavRow) =
+        !row.header && row.key == currentCategory && (row.tab == null || row.tab == topTab)
+
+    /** Blocs de la nav : d'abord les onglets des catégories à onglets, puis le secondaire. */
+    private fun navGroups(): List<NavGroup> {
+        val available = Settings.categories.keys
+        val groups = ArrayList<NavGroup>()
+        val placed = HashSet<String?>()
+        for (id in available.filter { hasTabs(it) }) {
+            groups.add(NavGroup(categoryTitle(id).uppercase(), VIEWS.getValue(id).keys.map { id to it }, true))
+            placed.add(id)
+        }
+        for ((title, ids) in NAV_SECTIONS) {
+            val items = ids.filter { it == null || it in available }
+            placed.addAll(ids)
+            if (items.isNotEmpty()) groups.add(NavGroup(title, items.map { it to null }, false))
+        }
+        // Catégorie ajoutée plus tard et rangée nulle part : elle a quand même sa ligne.
+        val extra = available.filter { it !in placed }
+        if (extra.isNotEmpty()) groups.add(NavGroup("MORE", extra.map { it to null }, false))
+        return groups
+    }
+
+    private fun navRects(): List<NavRow> {
+        val res = ArrayList<NavRow>()
+        var y = regionTop() - navScroll
+        for ((index, group) in navGroups().withIndex()) {
+            if (index > 0) y += NAV_GROUP_GAP
+            res.add(NavRow(null, group.title, sideX1(), y, sideX2(), y + NAV_HEADER_H, header = true))
+            y += NAV_HEADER_H
+            val h = if (group.primary) MenuTheme.NAV_H else MenuTheme.NAV_SUB_H
+            for ((id, tab) in group.items) {
+                res.add(NavRow(id, navLabel(id, tab), sideX1(), y, sideX2(), y + h, tab, primary = group.primary))
+                y += h + NAV_GAP
             }
-            y += topTabH + topTabGap
         }
         return res
     }
 
-    private fun navRects(): List<Rect> {
-        val available = Settings.categories.keys
-        val order = ArrayList<String?>()
-        for (id in NAV_ORDER) if (id == null || id in available) order.add(id)
-        for (id in available) if (id !in NAV_ORDER) order.add(id) // catégorie non listée → en fin
-        val res = ArrayList<Rect>()
-        val rowH = minOf(MenuTheme.NAV_H, (regionBottom() - regionTop() - (order.size - 1) * 3) / order.size)
-        // Custom Rules, Lobby et System restent collés en bas.
-        var y = regionTop()
-        for (id in order.filter { it !in NAV_BOTTOM }) {
-            res.add(Rect(id, categoryTitle(id), sideX1(), y, sideX2(), y + rowH))
-            y += rowH + 3
-        }
-        val bottom = order.filter { it in NAV_BOTTOM }
-        y = regionBottom() - bottom.size * (rowH + 3) + 3
-        for (id in bottom) {
-            res.add(Rect(id, id ?: "General", sideX1(), y, sideX2(), y + rowH))
-            y += rowH + 3
-        }
-        return res
+    private fun navContentH(): Int {
+        val last = navRects().lastOrNull() ?: return 0
+        return last.y2 + navScroll - regionTop()
+    }
+
+    private fun maxNavScroll() = maxOf(0, navContentH() - (regionBottom() - regionTop()))
+
+    /** Ramène la page ouverte dans le champ, au plus court. */
+    private fun ensureNavVisible() {
+        navScroll = navScroll.coerceIn(0, maxNavScroll())
+        val row = navRects().firstOrNull { isActive(it) } ?: return
+        val top = regionTop(); val bot = regionBottom()
+        navScroll = when {
+            row.y1 < top -> navScroll - (top - row.y1)
+            row.y2 > bot -> navScroll + (row.y2 - bot)
+            else -> navScroll
+        }.coerceIn(0, maxNavScroll())
     }
 
     // --- helpers ---
@@ -1003,10 +1039,23 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
     companion object {
 
-        // Ordre des catégories dans la sidebar (null = General).
-        private val NAV_ORDER = listOf<String?>(null, "Public Chat", "Party Chat", "Guild Chat", "SkyBlock", "Custom Rules", "Lobby", "System")
-        // Celles-ci s'accrochent au bas de la sidebar, à l'écart des catégories du quotidien.
-        private val NAV_BOTTOM = setOf<String?>("Custom Rules", "Lobby", "System")
+        // Le menu sert d'abord SkyBlock : ses onglets SONT la nav, en tête et pleine taille.
+        // Le reste tient dans ces blocs-là, plus discrets. Une catégorie absente d'ici finit
+        // sous MORE : une ligne mal rangée vaut mieux qu'une catégorie introuvable.
+        private val NAV_SECTIONS: List<Pair<String, List<String?>>> = listOf(
+            "CHAT" to listOf("Public Chat", "Party Chat", "Guild Chat", "Custom Rules"),
+            "MOD" to listOf(null, "Lobby", "System"),
+        )
+        // Le bloc dit déjà « chat » : la ligne n'a pas à le répéter.
+        private val NAV_LABELS = mapOf<String?, String>(
+            null to "Settings", "Public Chat" to "Public", "Party Chat" to "Party",
+            "Guild Chat" to "Guild", "Custom Rules" to "Custom rules",
+        )
+        // Page ouverte à l'arrivée : celle qu'on vient régler neuf fois sur dix.
+        private const val HOME = "SkyBlock"
+        private const val NAV_GAP = 2
+        private const val NAV_GROUP_GAP = 7
+        private const val NAV_HEADER_H = 14
 
         // Sections d'une catégorie SANS onglets (header par section ; titre vide = pas de header).
         private val FLAT_SECTIONS: Map<String?, LinkedHashMap<String, List<String>>> = mapOf(

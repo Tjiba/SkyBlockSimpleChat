@@ -13,7 +13,6 @@ internal object MenuTheme {
     const val NAV_HOVER = 0x22FFFFFF
     const val FIELD = 0x22FFFFFF
     const val FIELD_HOVER = 0x38FFFFFF
-    const val SUBTAB_IDLE = 0x18FFFFFF
     const val TOGGLE_OFF = 0x66000000     // case décochée : sombre (pas blanc)
     const val SCROLL_THUMB = 0x66FFFFFF
 
@@ -46,12 +45,16 @@ internal object MenuTheme {
     /** Couleur d'un en-tête de section : gris par défaut, teinte propre pour certaines zones. */
     fun sectionTint(tab: String?, title: String): Int = SECTION_TINT["$tab/$title"] ?: TEXT_FAINT
 
+    /** La même couleur, à une autre opacité : un accent au repos reste lisible sans crier. */
+    fun fade(color: Int, alpha: Int): Int = (color and 0xFFFFFF) or (alpha shl 24)
+
     const val PAD = 12
     const val GAP = 8
     const val TITLE_H = 24
     const val FOOTER_H = 22
-    const val SIDEBAR_W = 112
-    const val NAV_H = 22
+    const val SIDEBAR_W = 110
+    const val NAV_H = 19
+    const val NAV_SUB_H = 16
     const val ROW_H = 20
     const val WIDGET_W = 96
     const val WIDGET_H = 15

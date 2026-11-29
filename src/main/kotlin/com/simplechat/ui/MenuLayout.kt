@@ -57,27 +57,6 @@ object MenuLayout {
     val titles: Map<String, Pair<String, String>> =
         Registry.groups.associate { it.id to (it.title to it.description) }
 
-    /**
-     * Découpe [tabs] en lignes qui tiennent dans [width]. La largeur d'un onglet est fournie par
-     * l'appelant : le calcul reste pur, la police ne vit que dans le rendu. Un onglet plus large
-     * que [width] part seul sur sa ligne plutôt que de bloquer le découpage.
-     */
-    fun tabRows(tabs: List<String>, width: Int, gap: Int, tabWidth: (String) -> Int): List<List<String>> {
-        val rows = ArrayList<List<String>>()
-        var row = ArrayList<String>()
-        var x = 0
-        for (tab in tabs) {
-            val w = tabWidth(tab)
-            if (row.isNotEmpty() && x + w > width) {
-                rows.add(row); row = ArrayList(); x = 0
-            }
-            row.add(tab)
-            x += w + gap
-        }
-        if (row.isNotEmpty()) rows.add(row)
-        return rows
-    }
-
     private fun build(): Map<String?, LinkedHashMap<String, LinkedHashMap<String, List<String>>>> {
         val skyblock = Registry.groups.filter { it.category == Category.SKYBLOCK }
 

@@ -71,31 +71,6 @@ class MenuLayoutTest {
         }
     }
 
-    // La barre d'onglets ne doit jamais dépasser du panneau : elle se replie.
-    @Test fun `tabs wrap instead of running past the panel`() {
-        val tabs = listOf("General", "Dungeons", "Foraging", "Mining", "Fishing")
-        val width = { t: String -> t.length * 10 }
-
-        assertEquals(listOf(tabs), MenuLayout.tabRows(tabs, 1000, 4, width))
-        assertEquals(
-            listOf(listOf("General", "Dungeons"), listOf("Foraging", "Mining"), listOf("Fishing")),
-            MenuLayout.tabRows(tabs, 160, 4, width))
-    }
-
-    // Quoi qu'il arrive, chaque onglet apparaît une fois et une seule, dans l'ordre.
-    @Test fun `wrapping never drops, repeats or reorders a tab`() {
-        val tabs = MenuLayout.views["SkyBlock"]!!.keys.toList()
-        for (w in listOf(0, 1, 30, 60, 100, 240, 10_000)) {
-            val rows = MenuLayout.tabRows(tabs, w, 4) { it.length * 10 }
-            assertEquals(tabs, rows.flatten(), "largeur $w")
-            assertTrue(rows.all { it.isNotEmpty() }, "ligne vide à $w")
-        }
-    }
-
-    @Test fun `no tab, no row`() {
-        assertEquals(emptyList<List<String>>(), MenuLayout.tabRows(emptyList(), 100, 4) { 10 })
-    }
-
     @Test fun `each phrase sits right under its group`() {
         val dungeons = MenuLayout.views["SkyBlock"]!!["Dungeons"]!!.values.first()
         val phrases = Registry.byGroup.entries.first { it.key.id == "dungeons" }.value.map { it.id }
