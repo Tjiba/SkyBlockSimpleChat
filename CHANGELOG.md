@@ -5,10 +5,13 @@ All notable changes to Skyblock Simple Chat.
 ## [1.12] - 2026-11-29
 
 ### Changed
+- Chat processing stops recompiling its regexes on every message, and the cleaned text of a line is kept on the line itself: the tab filter and `Ctrl+F` re-read the whole history on each keystroke.
+- `Custom hidden messages` is gone. Its entries were already being migrated into Custom Rules, which does the same thing per channel and with highlighting.
 - Renamed to **Skyblock Simple Chat**. The command is `/ssc`, with `/skyblocksimplechat` and the old `/hsc` as aliases; `/gz` is gone. The jar is now `SkyblockSimpleChat-<version>.jar` and the mod icon is the one used on Modrinth. The mod id stays `simplechat`, so existing settings are kept. Modrinth links follow the renamed project at `skyblocksimplechat`. The footer keeps the version alone: the GitHub link is gone, and so is its unused icon.
 
 ### Added
-- Hovering a setting lights up the lines it produces in the preview, so a page of forty rules stays readable: each preview line remembers which setting made it. The preview scrolls to them when they sit outside the visible part.
+- The settings menu is built around SkyBlock: its seven pages are the navigation itself, down the left side, each keeping its own tint. Chat formatting, custom rules, lobby and system cleanup sit below under two quieter headers. The row of tabs above the settings list is gone — it wrapped onto two lines once a fifth tab was added, and said in one place what the sidebar said in another. The menu opens on SkyBlock.
+- Hovering a setting lights up the lines it produces in the preview, so a page of forty rules stays readable: a preview line remembers which settings speak for it. They are drawn as one tinted block, scrolled to the height of the row under the cursor — reading the example of a setting in the middle of a page meant finding it at the bottom right. A setting that only dresses other rules' lines attaches to them when they are already on the page, instead of printing the same drop three times.
 - Six families that went through untouched now have rules, found by re-reading the chat logs with numbers normalised: teleport pads (`→ White Teleport Pad`), hearts taken and self-heal, slayer spawns / maxed levels / failed quests, shards and creature size, equipment loadouts, and the mining compactor.
 - Coins and purchases get their own setting under Economy: coins received, items bought, bank deposits and withdrawals, interest, auctions collected, coins lost on death, and the `Withdrawing…` progress lines.
 - The 31 longest messages whose COMPACT did nothing now have a short version: potion effects paused, command cooldown, Redstone Pigmen, inventory full, dungeon key and room restrictions, guard shouts, bone plating, and the rest. 51 rules still have none, all of them already too short to shorten.
@@ -21,14 +24,13 @@ All notable changes to Skyblock Simple Chat.
 
 ### Fixed
 - Weather alerts missed the wording Hypixel actually uses in the Dwarven Mines: `in the` instead of `on the`, and an article before the weather. Both are handled, and the article no longer ends up in the weather name.
-- Picking up an Abiphone call said nothing. The `✆ Professor Wynd ✆` line now reads as a confirmation, and it has its own setting instead of depending on the weather one.
+- `✆ Professor Wynd ✆` kept its two phone glyphs and nothing else. It reads as `✆ Professor Wynd` now, and has its own setting instead of depending on the weather one. It is the caller announcing itself before the rings; Hypixel sends nothing when you pick up, so the first line of the dialogue is what tells you the call went through.
 - Hiding the weather introduction left a gap with nothing on screen between the pickup and the forecast. It now shows `Weather · incoming…` while the call is in progress.
 - Four settings showed an empty preview: the two rare drop options, the second Bazaar color, the solo class compact and the Hoppity merge. A display option that is not a rule has no sample of its own, so it borrows the line it dresses. A test now fails if any menu setting previews nothing.
 - The rare drop rule read the Magic Find as `(+130 Magic Find)`, the shape the chat logs showed. In game Hypixel writes `(+152✯ Magic Find)` with a glyph from its own font, so the Magic Find was never recognised and its closing bracket was swallowed into the item name. Both shapes are handled now, and an item carrying its own bracket is left untouched rather than cut in the wrong place.
 - Rare drops split per tier: `Rare drop`, `Very rare drop` and `Crazy rare drop` each get their own setting, so the ordinary ones can be hidden while the rare ones stay.
-- `Rare drop · line` sets the head of a compacted drop (FULL keeps `RARE DROP!`, SHORT writes one `+` per tier, ITEM writes nothing) and `Rare drop · Magic Find` sets the tail (OFF, STAR `(+152✯)`, TEXT `(+152 Magic Find)`). Both only apply when the rule's action is COMPACT. They are named apart from the rule itself, and no value name is shared between the two.
+- `Prefix` sets the head of a compacted drop (FULL keeps `RARE DROP!`, SHORT writes one `+` per tier, ITEM writes nothing) and `Magic Find` sets the tail (OFF, STAR `(+152✯)`, TEXT `(+152 Magic Find)`). Both only apply when the rule's action is COMPACT, and no value name is shared between the two. They sit under the RARE DROPS header with the three tiers they shape.
 - Rare drops were barely covered: the rule only matched two hardcoded items, so `RARE DROP! Enchanted Rotten Flesh (+130 Magic Find)` and every other drop went through untouched. It now covers `RARE`, `VERY RARE` and `CRAZY RARE`, the parenthesised and the `You dropped Nx` wordings, keeps the item's rarity color and drops the `(+N Magic Find)` tail. Its setting is `rare-drop`, defaulting to COMPACT; the old `rare-drop-notice` key is gone.
-- Two options go with it, under SkyBlock > Economy > DROPS. `Rare drop line`: SHORT (default) replaces the shout with one `+` per tier, the same marker the mod already uses for dungeon and fishing pickups; FULL keeps `RARE DROP!`; ITEM leaves the item alone. `Show Magic Find` keeps the `(+N MF)` and is on by default.
 - Muting a player now also hides their Co-op chat. `Co-op > ...` had no author parsing, so the mute never applied there.
 - `Ctrl+F` no longer throws away the message being typed: the draft goes back in the input when you leave the search.
 - `Max chat history` is held to the 100-2048 range it advertises, instead of taking any number typed into the menu.
@@ -36,15 +38,10 @@ All notable changes to Skyblock Simple Chat.
 - `[GUARD]` speakers (Goblin guards) count as system lines, so they follow their cleanup setting instead of player formatting.
 - Compact solo class stats follows the SkyBlock `Enable` switch.
 - Only the Abiphone's own `[PICK UP]` escapes a `HIDE` setting; a clickable name or notification no longer cancels it.
-
 - The Modrinth links in the README and in the mod metadata pointed at a slug that 404s; they now match the one the update checker uses.
 - A category's sidebar label was also its key in the config file, so renaming a label would have wiped everyone's settings for it. The two are separate now.
 - The Fishing tab's section headers were grey; they get their own tints, like Foraging and Mining.
-- The row of tabs inside a settings page ran past the panel once a fifth tab was added. Tabs are tighter and wrap onto another row rather than overflowing, and the list below starts under whatever height they take.
-
-### Changed
-- Chat processing stops recompiling its regexes on every message, and the cleaned text of a line is kept on the line itself: the tab filter and `Ctrl+F` re-read the whole history on each keystroke.
-- `Custom hidden messages` is gone. Its entries were already being migrated into Custom Rules, which does the same thing per channel and with highlighting.
+- `Rewards / drops` had become a dumping ground: seventeen rules covering essence, rare drops, XP, a kill combo, a radio and the Redstone Pigmen. It is split into Essence, Shard charmed, Rare drops, XP and bonuses and Event rewards, under four headers — DROPS, RARE DROPS, XP, ECONOMY. The combo expired joins the combo itself in Combat, the radio joins Misc, the Pigmen join Mining. Rule ids do not move, so every per-phrase setting is kept.
 
 ## [1.11] - 2026-11-14
 
