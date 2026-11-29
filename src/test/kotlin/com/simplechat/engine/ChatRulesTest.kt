@@ -183,12 +183,6 @@ class ChatRulesTest {
             ChatRules.evaluate("§aYou are playing on profile: §ePeach§b (Co-op)", grey))
     }
 
-    @Test fun `custom hide pattern`() {
-        val c = cfg.copy(customHidePatterns = listOf("hunting for a specific spam"))
-        assertEquals(Verdict.Hide,
-            ChatRules.evaluate("something hunting for a specific spam here", c))
-    }
-
     @Test fun `muted player hidden on every player channel`() {
         val c = cfg.copy(mutedPlayers = listOf("Spammer"))
         assertEquals(Verdict.Hide, ChatRules.evaluate("Guild > §b[MVP§c+§b] Spammer §7[Member]§f: yo", c))
@@ -198,6 +192,19 @@ class ChatRulesTest {
     }
 
     // Le pseudo relayé par le bridge porte souvent des décorations : le pseudo saisi suffit.
+    // Le co-op est le seul canal privé de SkyBlock : la sourdine doit l'attraper comme les autres.
+    @Test fun `muted player hidden in coop chat`() {
+        val c = cfg.copy(mutedPlayers = listOf("Spammer"))
+        assertEquals(Verdict.Hide, ChatRules.evaluate("§bCo-op > §r§7Spammer§r§f: hey§r", c))
+        assertEquals(Verdict.Hide, ChatRules.evaluate("Co-op > [MVP+] Spammer: hey", c))
+        assertEquals(Verdict.Pass, ChatRules.evaluate("Co-op > [MVP+] Foo: hey", c))
+    }
+
+    // Jamais reformaté, même quand le mode compact est actif pour les autres canaux.
+    @Test fun `coop chat is never reformatted`() {
+        assertEquals(Verdict.Pass, ChatRules.evaluate("§bCo-op > §r§7Foo§r§f: hey§r", cfg))
+    }
+
     @Test fun `muted player hidden through the guild bridge`() {
         val c = cfg.copy(mutedPlayers = listOf("DianaMommyUwU"))
         assertEquals(Verdict.Hide,

@@ -26,7 +26,7 @@ object SimpleChatMod : ClientModInitializer {
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             val root = dispatcher.register(
-                ClientCommands.literal("hsc")
+                ClientCommands.literal("ssc")
                     .then(ClientCommands.literal("update").executes {
                         Updater.checkManually(it.source.client); 1
                     })
@@ -40,6 +40,18 @@ object SimpleChatMod : ClientModInitializer {
                         .executes { ctx ->
                             val player = ctx.source.client.player
                             for (line in TreeGiftTotals.report()) player?.sendSystemMessage(Component.literal(line))
+                            1
+                        })
+                    .then(ClientCommands.literal("trophy")
+                        .then(ClientCommands.literal("reset").executes { ctx ->
+                            TrophyTotals.reset()
+                            ctx.source.client.player?.sendSystemMessage(
+                                Component.literal("§6[§bSimple§fChat§6] §7Trophy totals cleared"))
+                            1
+                        })
+                        .executes { ctx ->
+                            val player = ctx.source.client.player
+                            for (line in TrophyTotals.report()) player?.sendSystemMessage(Component.literal(line))
                             1
                         })
                     .then(ClientCommands.literal("mute")
@@ -68,11 +80,12 @@ object SimpleChatMod : ClientModInitializer {
                     })
                     .executes { pendingConfig = true; 1 }
             )
-            // Brigadier distingue la casse : /HSC n'est pas /hsc. Tout-minuscule et tout-majuscule
+            // Brigadier distingue la casse : /SSC n'est pas /ssc. Tout-minuscule et tout-majuscule
             // couvrent les frappes réelles sans noyer la complétion. Un alias refusé ne doit pas
-            // emporter /hsc avec lui.
+            // emporter /ssc avec lui.
             runCatching {
-                for (alias in listOf("HSC", "gz", "GZ", "hypixelsimplechat")) {
+                // hsc : l'ancien nom, gardé en secours pour les doigts qui le tapent encore.
+                for (alias in listOf("SSC", "skyblocksimplechat", "hsc", "HSC")) {
                     dispatcher.register(
                         ClientCommands.literal(alias).executes { pendingConfig = true; 1 }.redirect(root)
                     )
@@ -96,6 +109,9 @@ object SimpleChatMod : ClientModInitializer {
     }
 
     fun resetChatState() {
+        TreeGiftTotals.reset()
+        TrophyTotals.reset()
+        LilySummary.reset()
         SafariSummary.reset()
         MiningSummary.reset()
         HoppityCompact.reset()

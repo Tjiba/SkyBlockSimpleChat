@@ -1,15 +1,21 @@
 package com.simplechat.config
 
 import com.google.gson.JsonObject
-import com.simplechat.engine.PersonalAction
-import com.simplechat.engine.PersonalChannel
-import com.simplechat.engine.PersonalRule
 import java.awt.Color
 
 /** Mode d'affichage d'un canal. */
 enum class ChatMode { VANILLA, COMPACT }
 
+/** Ce qu'il reste devant l'objet d'un drop rare. */
+enum class RareDropStyle { FULL, SHORT, ITEM }
+
+/** Comment le Magic Find est écrit derrière l'objet, ou pas du tout. */
+enum class MagicFindStyle { OFF, STAR, TEXT }
+
 object Settings : HscConfig("simplechat/config") {
+
+    /** Plafond de l'historique : borne du réglage, du repli en (xN) et du mixin. */
+    const val MAX_HISTORY = 2048
 
     var masterEnabled by boolean(true) {
         name = "Enable mod"
@@ -29,6 +35,8 @@ object Settings : HscConfig("simplechat/config") {
     var maxMessages by int(200) {
         name = "Max chat history"
         description = "How many chat messages to keep (vanilla = 100, up to 2048)"
+        min = 100
+        max = MAX_HISTORY
     }
     var showTimestamps by boolean(false) {
         name = "Show timestamps"
@@ -86,13 +94,11 @@ object Settings : HscConfig("simplechat/config") {
     // Config d'avant les réglages par phrase : chaque phrase reprend la valeur de son groupe.
     override fun migrate(root: JsonObject) {
         RuleSettings.migrate(root)
-        if (SkyBlockCleanup.customPatterns.isNotBlank()) {
-            val legacy = SkyBlockCleanup.customPatterns.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                .map { PersonalRule(text = it, action = PersonalAction.HIDE,
-                    channel = PersonalChannel.SYSTEM, caseSensitive = true) }
-            PersonalRules.replace(PersonalRules.list() + legacy)
-            SkyBlockCleanup.customPatterns = ""
-        }
+        // Config d'avant les règles personnelles : « Custom hidden messages » était une liste de
+        // textes séparés par des virgules. Le réglage a disparu, ses entrées deviennent des HIDE.
+        val patterns = runCatching { root.getAsJsonObject(SkyBlockCleanup.id).get("customPatterns").asString }
+            .getOrNull().orEmpty()
+        if (patterns.isNotBlank()) PersonalRules.replace(PersonalRules.list() + PersonalRules.legacyHides(patterns))
         // Config d'avant le simple on/off : une fenêtre à 0 seconde valait « ne regroupe pas ».
         val seconds = runCatching { root.get("groupingWindowSeconds")?.asInt }.getOrNull() ?: return
         groupRepeats = seconds > 0
@@ -217,6 +223,14 @@ object SkyBlockCleanup : HscCategory("SkyBlock") {
         name = "Compact solo class stats"
         description = "Shorten 'stats are doubled…', full text on hover"
     }
+    var rareDropStyle by enum(RareDropStyle.SHORT) {
+        name = "Rare drop · line"
+        description = "The head before the item. SHORT = '+', one per tier · FULL = keep 'RARE DROP!' · ITEM = nothing"
+    }
+    var rareDropMagicFind by enum(MagicFindStyle.STAR) {
+        name = "Rare drop · Magic Find"
+        description = "The tail after the item. OFF = nothing · STAR = '(+152✯)' · TEXT = '(+152 Magic Find)'"
+    }
     var hoppity by boolean(true) {
         name = "Compact Hoppity rabbits"
         description = "Merge 'You found X' + 'New/Duplicate Rabbit!' into one short line"
@@ -231,8 +245,4 @@ object SkyBlockCleanup : HscCategory("SkyBlock") {
         description = "Color of the sale/buy count on that same line"
     }
 
-    var customPatterns by string("") {
-        name = "Custom hidden messages"
-        description = "Comma-separated text. Any message containing one of these is hidden"
-    }
 }

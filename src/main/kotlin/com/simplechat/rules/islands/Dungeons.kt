@@ -45,7 +45,9 @@ object Dungeons {
     }
 
     /** La réplique sans son étiquette de tête : le compact garde la phrase et ses couleurs. */
-    private fun untag(raw: String) = raw.replaceFirst(Regex("\\[(?:BOSS|NPC)]\\s*"), "")
+    private val TAG = Regex("\\[(?:BOSS|NPC)]\\s*")
+
+    private fun untag(raw: String) = raw.replaceFirst(TAG, "")
 
     val rules = rules(DUNGEONS) {
         rule("key-picked-up", RuleAction.HIDE,
@@ -55,6 +57,7 @@ object Dungeons {
             title = "Key picked up")
         rule("key-right-click", RuleAction.HIDE,
             "RIGHT CLICK on .+ to open it\\. This key can only be used to open 1 door!",
+            compact = { "§7Right-click the door" },
             sample = "§eRIGHT CLICK on the door to open it. This key can only be used to open 1 door!",
             title = "Key usage hint")
         rule("door-opened", RuleAction.HIDE,
@@ -80,6 +83,7 @@ object Dungeons {
             title = "Chest already opened")
         rule("room-restriction", RuleAction.HIDE,
             "^(?:A mystical force .+|You cannot (?:use abilities|do that) in this room!)$",
+            compact = { "§cAbility blocked §7in this room" },
             sample = "§cA mystical force in this room prevents you from using that ability!",
             title = "Ability blocked in room")
         rule("block-break-refused", RuleAction.HIDE,
@@ -88,6 +92,7 @@ object Dungeons {
             title = "Block break refused")
         rule("magic-immune", RuleAction.HIDE,
             "This creature is immune to this kind of magic!",
+            compact = { "§7Immune to this magic" },
             sample = "§cThis creature is immune to this kind of magic!",
             title = "Creature immune to magic")
         rule("puzzle-solved", RuleAction.HIDE,
@@ -101,6 +106,7 @@ object Dungeons {
             title = "Tagged lines ([BOSS], [CROWD])")
         rule("silverfish", RuleAction.HIDE,
             "You cannot (?:move the silverfish in that direction!|hit the silverfish while it's moving!)",
+            compact = { "§7Silverfish blocked" },
             sample = "§cYou cannot move the silverfish in that direction!",
             title = "Silverfish puzzle")
         rule("terminal-mistake", RuleAction.HIDE,

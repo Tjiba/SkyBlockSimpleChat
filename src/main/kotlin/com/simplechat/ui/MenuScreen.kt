@@ -16,7 +16,6 @@ import com.simplechat.engine.RuleAction
 import com.simplechat.engine.SegRender
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
@@ -31,7 +30,7 @@ import net.minecraft.network.chat.Component
 class MenuScreen(private val parent: Screen?) : Screen(
     Minecraft.getInstance(),
     Minecraft.getInstance().font,
-    Component.literal("Hypixel Simple Chat"),
+    Component.literal("Skyblock Simple Chat"),
 ) {
     private var currentCategory: String? = null
     private var topTab: String? = null
@@ -88,7 +87,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
     // Aperçu : les mêmes en-têtes de section qu'à gauche, puis les lignes de chat.
     private sealed class PreviewEntry
     private class PreviewHeader(val title: String) : PreviewEntry()
-    private class PreviewText(val text: Component, val hover: Component?) : PreviewEntry()
+    private class PreviewText(val text: Component, val hover: Component?, val owner: String? = null) : PreviewEntry()
     private class Rect(val key: String?, val label: String, val x1: Int, val y1: Int, val x2: Int, val y2: Int)
 
     private val headerH = 22
@@ -110,13 +109,20 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private fun previewX1() = settingsX2() + MenuTheme.GAP
     private fun widgetW() = minOf(MenuTheme.WIDGET_W, (settingsX2() - mainX1()) / 2)
     private val topTabH = 18
+    private val topTabGap = 4
+    /** Largeur d'un onglet : son texte plus le remplissage. */
+    private fun topTabW(tab: String) = font.width(tab) + 12
     // Un seul onglet (Lobby, System) : pas de barre d'onglets à dessiner.
     private fun hasTopTabs() = searchQuery.isEmpty() && (VIEWS[currentCategory]?.size ?: 0) > 1
     private fun searchRect(): IntArray {
         val wr = winX() + winW()
         return intArrayOf(wr - 150, winY() + 5, wr - 26, winY() + 19)
     }
-    private fun listTop() = if (hasTopTabs()) regionTop() + 4 + topTabH + 6 else regionTop() + 4
+    // Déduit des onglets eux-mêmes : ils peuvent tenir sur plusieurs lignes, la liste descend d'autant.
+    private fun listTop(): Int {
+        val tabs = topTabRects()
+        return if (tabs.isEmpty()) regionTop() + 4 else tabs.maxOf { it.y2 } + 6
+    }
     private fun viewportH() = regionBottom() - listTop()
     private fun contentHeight() = items.sumOf { if (it is Header) headerH else MenuTheme.ROW_H } + 6
     private fun maxScroll() = maxOf(0, contentHeight() - viewportH())
@@ -157,6 +163,11 @@ class MenuScreen(private val parent: Screen?) : Screen(
     private fun categoryConfig(id: String?): ConfigGroup =
         if (id == null) Settings else Settings.categories[id] ?: Settings
 
+    /** Libellé d'une catégorie. Son id est la clé du fichier de config : les deux ne se
+     *  confondent pas, renommer un libellé ne doit pas effacer les réglages des joueurs. */
+    private fun categoryTitle(id: String?): String =
+        if (id == null) "General" else Settings.categories[id]?.title ?: id
+
     private fun kindOf(entry: ConfigEntry): Kind = when (entry.kind) {
         EntryKind.BOOLEAN -> Kind.TOGGLE
         EntryKind.ENUM -> Kind.DROPDOWN
@@ -182,7 +193,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
     /** Barre en haut de page : applique un choix à tous les réglages de règles de la catégorie. */
     private fun categoryRow(categoryId: String): Setting? {
         val ids = MenuLayout.categoryBulk[categoryId] ?: return null
-        val title = "All $categoryId messages"
+        val title = "All ${categoryTitle(categoryId)} messages"
         val desc = "Set every rule of this category at once"
         val entry = bulkEntries.getOrPut("category:$categoryId") {
             ConfigEntry(categoryId, EntryKind.ENUM, title, desc, RuleAction.HIDE, RuleAction.entries.toList())
@@ -208,7 +219,6 @@ class MenuScreen(private val parent: Screen?) : Screen(
             return byId
         }
         for (entry in cfg.entries.values) {
-            if (entry.id == "customPatterns") continue
             byId[entry.id] = Setting(entry, entry.id, entry.title, kindOf(entry), entry.description)
         }
         return byId
@@ -226,7 +236,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
                     it.title.lowercase().contains(q) || it.desc.lowercase().contains(q)
                 }
                 if (hits.isEmpty()) continue
-                items.add(Header((id ?: "General").uppercase()))
+                items.add(Header(categoryTitle(id).uppercase()))
                 items.addAll(hits)
             }
             return
@@ -334,7 +344,8 @@ class MenuScreen(private val parent: Screen?) : Screen(
     }
 
     private fun Preview.Line.toEntry(): PreviewEntry =
-        PreviewText(SegRender.toComponent(segs), hover?.let { SegRender.toComponent(LegacyText.parse(it)) })
+        PreviewText(SegRender.toComponent(segs),
+            hover?.let { SegRender.toComponent(LegacyText.parse(it)) }, owner)
 
     private fun select(id: String?) {
         currentCategory = id
@@ -374,7 +385,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
         val wx = winX(); val wy = winY(); val wr = wx + winW(); val wb = wy + winH()
         rrb(gfx, wx, wy, wr, wb, 8, MenuTheme.GLASS, MenuTheme.GLASS_BORDER)
-        gfx.text(font, Component.literal("§f§lHypixel §7Simple §fChat"), wx + MenuTheme.PAD, wy + (MenuTheme.TITLE_H - font.lineHeight) / 2, MenuTheme.TEXT_TITLE)
+        gfx.text(font, Component.literal("§f§lSkyblock §7Simple §fChat"), wx + MenuTheme.PAD, wy + (MenuTheme.TITLE_H - font.lineHeight) / 2, MenuTheme.TEXT_TITLE)
         val cxHover = inRect(mouseX, mouseY, wr - 20, wy + 6, wr - 6, wy + 20)
         gfx.text(font, "✕", wr - 17, wy + (MenuTheme.TITLE_H - font.lineHeight) / 2, if (cxHover) MenuTheme.TEXT else MenuTheme.TEXT_FAINT)
 
@@ -391,8 +402,8 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
         renderNav(gfx, mouseX, mouseY)
         renderSettings(gfx, mouseX, mouseY)
-        renderPreview(gfx)
-        renderFooter(gfx, mouseX, mouseY)
+        renderPreview(gfx, mouseX, mouseY)
+        renderFooter(gfx)
         renderDropdown(gfx, mouseX, mouseY)
         renderColorPicker(gfx)
         renderTooltip(gfx, mouseX, mouseY)
@@ -471,7 +482,8 @@ class MenuScreen(private val parent: Screen?) : Screen(
         // Clip du label pour qu'il ne passe jamais sous le widget (fenêtre étroite).
         gfx.enableScissor(mainX1() + 8, top, widgetLeft - 4, top + MenuTheme.ROW_H)
         val label = when {
-            row.id in MenuLayout.bulk -> "§l${if (row.id in expanded) "▾" else "▸"} ${row.title}"
+            row.id in MenuLayout.bulk ->
+                "§l${if (row.id in expanded) "▾" else "▸"} ${row.title} §r§8(${MenuLayout.bulk[row.id]?.size})"
             row.bulkIds != null -> "§l${row.title}"
             else -> row.title
         }
@@ -513,7 +525,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
         }
     }
 
-    private fun renderPreview(gfx: GuiGraphicsExtractor) {
+    private fun renderPreview(gfx: GuiGraphicsExtractor, mx: Int, my: Int) {
         if (!showPreview()) return
         val x1 = previewX1(); val x2 = mainX2(); val top = regionTop(); val bot = regionBottom()
         rr(gfx, x1, top, x2, bot, 6, MenuTheme.CARD)
@@ -525,6 +537,9 @@ class MenuScreen(private val parent: Screen?) : Screen(
         var y = ctop - previewScroll
         val w = x2 - x1 - 16
         previewHovers.clear()
+        val lit = hoveredSetting(mx, my)?.id
+        // Position du bloc surligné dans le contenu, même hors champ : il faut pouvoir y aller.
+        var litTop = -1; var litBot = -1
         for ((i, entry) in previewLines.withIndex()) {
             when (entry) {
                 is PreviewHeader -> {
@@ -538,7 +553,15 @@ class MenuScreen(private val parent: Screen?) : Screen(
                 }
                 is PreviewText -> {
                     val h = font.wordWrapHeight(entry.text, w)
+                    if (lit != null && entry.owner == lit) {
+                        val t = y + previewScroll - ctop
+                        if (litTop < 0) litTop = t
+                        litBot = t + h
+                    }
                     if (y + h >= ctop && y <= cbot) {
+                        // Survol d’un réglage à gauche : ses lignes se détachent à droite.
+                        if (lit != null && entry.owner == lit)
+                            rr(gfx, x1 + 4, y - 1, x2 - 6, y + h + 1, 3, MenuTheme.ACCENT_SOFT)
                         wrappedText(gfx, entry.text, x1 + 8, y, w)
                         if (entry.hover != null) previewHovers.add(
                             intArrayOf(x1 + 8, maxOf(y, ctop), x1 + 8 + font.width(entry.text), minOf(y + h, cbot)) to entry.hover)
@@ -551,6 +574,13 @@ class MenuScreen(private val parent: Screen?) : Screen(
         val vh = cbot - ctop
         val contentH = y + previewScroll - ctop - 4
         previewMax = maxOf(0, contentH - vh)
+        // Le réglage survolé parle de lignes hors champ : on les ramène, au plus court, et par
+        // le haut si le bloc est plus grand que la fenêtre.
+        if (litTop >= 0) previewScroll = when {
+            litTop < previewScroll -> litTop
+            litBot > previewScroll + vh -> minOf(litTop, litBot - vh)
+            else -> previewScroll
+        }.coerceIn(0, previewMax)
         if (previewMax > 0) {
             val thumbH = maxOf(10, vh * vh / contentH)
             val thumbY = ctop + (vh - thumbH) * previewScroll / previewMax
@@ -559,13 +589,10 @@ class MenuScreen(private val parent: Screen?) : Screen(
         }
     }
 
-    private fun renderFooter(gfx: GuiGraphicsExtractor, mx: Int, my: Int) {
+    private fun renderFooter(gfx: GuiGraphicsExtractor) {
         val fy = winY() + winH() - MenuTheme.FOOTER_H + (MenuTheme.FOOTER_H - font.lineHeight) / 2
-        val lx = winX() + MenuTheme.PAD
-        val ghHover = inRect(mx, my, lx, fy - 2, lx + font.width("GitHub"), fy + 10)
-        gfx.text(font, Component.literal(if (ghHover) "§fGitHub" else "§7GitHub"), lx, fy, MenuTheme.TEXT_DIM)
-        gfx.text(font, Component.literal("§8v${Updater.CURRENT_VERSION}"), lx + font.width("GitHub") + 10, fy, MenuTheme.TEXT_FAINT)
-
+        gfx.text(font, Component.literal("§8v${Updater.CURRENT_VERSION}"),
+            winX() + MenuTheme.PAD, fy, MenuTheme.TEXT_FAINT)
     }
 
     /** Haut du popup dropdown : sous le widget, ou au-dessus si ça déborde de la fenêtre. */
@@ -639,11 +666,6 @@ class MenuScreen(private val parent: Screen?) : Screen(
         for (n in navRects()) if (inRect(mx, my, n.x1, n.y1, n.x2, n.y2)) { select(n.key); return true }
         for (t in topTabRects()) if (inRect(mx, my, t.x1, t.y1, t.x2, t.y2)) { selectTop(t.key!!); return true }
 
-        val fy = winY() + winH() - MenuTheme.FOOTER_H + (MenuTheme.FOOTER_H - font.lineHeight) / 2
-        val lx = winX() + MenuTheme.PAD
-        if (inRect(mx, my, lx, fy - 2, lx + font.width("GitHub"), fy + 10)) {
-            ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create("https://github.com/Tjiba/HypixelSimpleChat")); return true
-        }
 
         if (inRect(mx, my, mainX1(), listTop(), settingsX2(), regionBottom())) {
             // On repère la ligne cliquée AVANT d'agir : déplier un groupe reconstruit `items`,
@@ -779,14 +801,19 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
     /** Tooltip : description de la ligne survolée, ou le survol que porte une ligne d'aperçu
      *  (masqué si un popup est ouvert). */
+    /** Réglage sous le curseur dans la liste, ou null. Sert au tooltip et au surlignage. */
+    private fun hoveredSetting(mx: Int, my: Int): Setting? {
+        if (!inRect(mx, my, mainX1(), listTop(), settingsX2(), regionBottom())) return null
+        var hovered: Setting? = null
+        eachItem { item, top, h -> if (item is Setting && my >= top && my < top + h) hovered = item }
+        return hovered
+    }
+
     private fun renderTooltip(gfx: GuiGraphicsExtractor, mx: Int, my: Int) {
         if (openDropdown != null || picker != null) return
         val preview = previewHovers.firstOrNull { (r, _) -> inRect(mx, my, r[0], r[1], r[2], r[3]) }
         if (preview != null) { tip(gfx, mx, my, preview.second, 220); return }
-        if (!inRect(mx, my, mainX1(), listTop(), settingsX2(), regionBottom())) return
-        var hovered: Setting? = null
-        eachItem { item, top, h -> if (item is Setting && my >= top && my < top + h) hovered = item }
-        val desc = hovered?.desc?.takeIf { it.isNotEmpty() } ?: return
+        val desc = hoveredSetting(mx, my)?.desc?.takeIf { it.isNotEmpty() } ?: return
         tip(gfx, mx, my, Component.literal(desc), 200)
     }
 
@@ -897,15 +924,21 @@ class MenuScreen(private val parent: Screen?) : Screen(
         Settings.save()
     }
 
+    /** Onglets du haut, repliés sur plusieurs lignes plutôt que de sortir du panneau. */
     private fun topTabRects(): List<Rect> {
         val res = ArrayList<Rect>()
         if (!hasTopTabs()) return res
-        val tabs = VIEWS[currentCategory]?.keys ?: return res
-        var x = mainX1() + 4
-        val y = regionTop() + 4
-        for (t in tabs) {
-            val w = font.width(t) + 16
-            res.add(Rect(t, t, x, y, x + w, y + topTabH)); x += w + 5
+        val tabs = VIEWS[currentCategory]?.keys?.toList() ?: return res
+        val left = mainX1() + 4
+        var y = regionTop() + 4
+        for (row in MenuLayout.tabRows(tabs, settingsX2() - 4 - left, topTabGap, ::topTabW)) {
+            var x = left
+            for (t in row) {
+                val w = topTabW(t)
+                res.add(Rect(t, t, x, y, x + w, y + topTabH))
+                x += w + topTabGap
+            }
+            y += topTabH + topTabGap
         }
         return res
     }
@@ -920,7 +953,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
         // Custom Rules, Lobby et System restent collés en bas.
         var y = regionTop()
         for (id in order.filter { it !in NAV_BOTTOM }) {
-            res.add(Rect(id, id ?: "General", sideX1(), y, sideX2(), y + rowH))
+            res.add(Rect(id, categoryTitle(id), sideX1(), y, sideX2(), y + rowH))
             y += rowH + 3
         }
         val bottom = order.filter { it in NAV_BOTTOM }

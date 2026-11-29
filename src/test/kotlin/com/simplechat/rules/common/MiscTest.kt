@@ -16,9 +16,15 @@ class MiscTest {
         assertEquals(Verdict.Hide, ChatRules.evaluate("§eThe Frog is exhausted and needs to rest.", RuleConfig.DEFAULT))
     }
 
-    // Aucun compact déclaré pour ce groupe : COMPACT garde le message d'origine.
-    @Test fun `compact without a short version keeps the raw message`() {
+    @Test fun `compact shortens the storage reminder`() {
         val compact = RuleConfig.DEFAULT.copy(groupActions = mapOf("misc" to RuleAction.COMPACT))
-        assertEquals(Verdict.Replace(full), ChatRules.evaluate(full, compact))
+        assertEquals(Verdict.Replace("§cInventory full"), ChatRules.evaluate(full, compact))
+    }
+
+    // Une phrase trop courte pour être raccourcie n'a pas de compact : COMPACT garde l'original.
+    @Test fun `a phrase without a short version keeps the raw message`() {
+        val frog = "§eThe Frog is exhausted and needs to rest."
+        val compact = RuleConfig.DEFAULT.copy(groupActions = mapOf("misc" to RuleAction.COMPACT))
+        assertEquals(Verdict.Replace(frog), ChatRules.evaluate(frog, compact))
     }
 }

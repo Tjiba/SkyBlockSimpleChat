@@ -1,19 +1,25 @@
 package com.simplechat.rules.common
 
+import com.simplechat.config.MagicFindStyle
+import com.simplechat.config.RareDropStyle
 import com.simplechat.engine.RuleAction
 import com.simplechat.rules.Category
 import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
+import com.simplechat.rules.Match
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Essences, bonus d'XP, rappels de récompenses, radio, charmes. */
 object Drops {
 
     val REWARDS = Group("rewards", "Rewards / drops", Category.SKYBLOCK, Section.DROPS, RuleAction.HIDE,
-        description = "Essence finds, Event EXP bonuses, unclaimed rewards, radio signal, shard charms, expired combo")
+        description = "Essence finds, Event EXP bonuses, unclaimed rewards, radio signal, shard charms, expired combo",
+        tab = Tab.ECONOMY)
     val SKYBLOCK_XP = Group("skyblockXp", "SkyBlock XP gains", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
-        description = "Every '+N SkyBlock XP' line, shortened but never hidden")
+        description = "Every '+N SkyBlock XP' line, shortened but never hidden",
+        tab = Tab.ECONOMY)
 
     /**
      * Déclarée avant tout le reste : un gain d'XP SkyBlock est traité ici et par aucune autre règle.
@@ -25,6 +31,26 @@ object Drops {
             "^\\+([\\d,.]+) SkyBlock XP(?: \\((?![\\d,]+/[\\d,]+\\))(.+?)\\))?(?: \\([\\d,]+/[\\d,]+\\))?$",
             compact = { Fmt.indent(it.raw) + "§b+${it[1]} SB XP" + if (it[2].isEmpty()) "" else " §7(${it[2]})" },
             sample = "§b+2 SkyBlock XP §7(Bag Upgrades) §8(69/100)")
+    }
+
+    /** Ligne d'un drop rare. [tier] 1/2/3 = RARE / VERY / CRAZY : il décide du nombre de "+"
+     *  et du cri complet. [m] porte l'objet en 1 et le Magic Find en 2. */
+    private fun dropLine(m: Match, tier: Int): String {
+        val gold = Fmt.rawColor(m.raw, "RARE DROP!", "§6")
+        val head = when (m.cfg.rareDropStyle) {
+            RareDropStyle.ITEM -> ""
+            // Un + par palier : le cri complet répète à chaque ligne ce que la couleur dit déjà.
+            RareDropStyle.SHORT -> gold + "+".repeat(tier) + " §r"
+            RareDropStyle.FULL -> gold + "§l" +
+                when (tier) { 3 -> "CRAZY RARE!"; 2 -> "VERY RARE!"; else -> "RARE DROP!" } + " §r"
+        }
+        val mf = if (m[2].isEmpty()) "" else when (m.cfg.rareDropMagicFind) {
+            MagicFindStyle.OFF -> ""
+            // Le symbole qu'Hypixel emploie lui-même pour le Magic Find.
+            MagicFindStyle.STAR -> " §8(+${m[2]}✯)"
+            MagicFindStyle.TEXT -> " §8(+${m[2]} Magic Find)"
+        }
+        return head + Fmt.rawSpan(m.raw, m[1]) + mf
     }
 
     fun isSkyblockXp(clean: String): Boolean = skyblockXp.any { it.match(clean, clean) != null }
@@ -49,11 +75,32 @@ object Drops {
             "^.+ Essence x[\\d,]+$",
             sample = "    Wither Essence x5",
             title = "Essence recap line")
-        rule("rare-drop-notice", RuleAction.HIDE,
-            "RARE DROP! (?:Hunk of Blue Ice.*|Beating Heart .+)",
-            sample = "§6RARE DROP! Hunk of Blue Ice",
-            title = "Rare drop notice")
+        // Un palier = une règle, donc un réglage chacun : on peut masquer les drops ordinaires
+        // et garder les VERY / CRAZY. Chaque pattern porte son propre cri, pas d'ordre à respecter.
+        // L'objet ne peut pas contenir de "(" : sans ça il avalerait la parenthèse du Magic Find et
+        // en perdrait la fermeture. S'il en contient une, la règle ne matche pas et la ligne passe
+        // intacte — mieux vaut ne rien faire que découper de travers.
+        rule("rare-drop", RuleAction.COMPACT,
+            "^RARE DROP! (?:You dropped )?\\(?([^(]+?)\\)?!?(?: \\(\\+([\\d,]+)[^)]*Magic Find\\))?$",
+            compact = { dropLine(it, 1) },
+            sample = "§6§lRARE DROP! §r§9Enchanted Rotten Flesh §r§b(+130 Magic Find)",
+            title = "Rare drop")
+        rule("rare-drop-very", RuleAction.COMPACT,
+            "^VERY RARE DROP! \\(?([^(]+?)\\)?!?(?: \\(\\+([\\d,]+)[^)]*Magic Find\\))?$",
+            compact = { dropLine(it, 2) },
+            sample = "§6§lVERY RARE DROP! §r§9(Revenant Viscera) §r§b(+95 Magic Find)",
+            title = "Very rare drop")
+        rule("rare-drop-crazy", RuleAction.COMPACT,
+            "^CRAZY RARE DROP! \\(?([^(]+?)\\)?!?(?: \\(\\+([\\d,]+)[^)]*Magic Find\\))?$",
+            compact = { dropLine(it, 3) },
+            sample = "§6§lCRAZY RARE DROP! §r§9(Smoldering VI) §r§b(+134 Magic Find)",
+            title = "Crazy rare drop")
         // XP : raccourci, jamais masqué par défaut — un gain qu'on ne voit plus passe pour perdu.
+        rule("rng-meter", RuleAction.COMPACT,
+            "^RNG Meter - ([\\d,]+) Stored XP$",
+            compact = { "§dRNG §8· §f${it[1]} XP" },
+            sample = "§dRNG Meter §8- §f240 Stored XP",
+            title = "RNG meter")
         rule("exp-from-playing", RuleAction.COMPACT,
             "^You earned ([\\d,]+) (Event EXP|GEXP) from playing ",
             compact = { if (it[2] == "GEXP") "§2+${it[1]} GEXP" else "§e+${it[1]} Event EXP" },
@@ -83,6 +130,7 @@ object Drops {
             title = "Kill combo expired")
         rule("radio-signal", RuleAction.HIDE,
             "Your radio(?: is weak\\. Find another enjoyer to boost it\\.| signal is strong!| lost signal\\. There's too many enjoyers on this channel\\.)",
+            compact = { "§7Radio weak" },
             sample = "§cYour radio is weak. Find another enjoyer to boost it.",
             title = "Radio signal")
         rule("shard-charmed", RuleAction.HIDE,
@@ -92,6 +140,7 @@ object Drops {
             title = "Shard charmed")
         rule("redstone-pigmen", RuleAction.HIDE,
             "^The Redstone Pigmen are unhappy with you stealing their ores! Look out!$",
+            compact = { "§cRedstone Pigmen §7angry" },
             sample = "§cThe Redstone Pigmen are unhappy with you stealing their ores! Look out!",
             title = "Redstone Pigmen warning")
     }

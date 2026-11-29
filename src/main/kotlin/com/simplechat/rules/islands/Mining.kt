@@ -51,7 +51,17 @@ object Mining {
     private const val PICKAXE_ABILITIES =
         "Mining Speed Boost|Pickobulus|Maniac Miner|Vein Seeker|Sheer Force|Anomalous Desire|Gemstone Infusion"
 
+    val COMPACTOR = Group("mining-compactor", "Compactor drops", Category.SKYBLOCK, Section.GENERAL, RuleAction.COMPACT,
+        description = "What your Compactor makes while mining — Hypixel's 'COMPACT!' shout, not this menu's COMPACT",
+        tab = Tab.MINING)
+
     val rules =
+        rules(COMPACTOR) {
+            rule("compactor-found", RuleAction.COMPACT,
+                "^COMPACT! You found an? (.+?)!$",
+                compact = { "${Fmt.rawColor(it.raw, "COMPACT!", "§a")}§lCOMPACT! §r${Fmt.rawSpan(it.raw, it[1])}" },
+                sample = "§a§lCOMPACT! §r§fYou found an §aEnchanted Hard Stone§f!")
+        } +
         rules(CHEST_SUMMARY) {
             // Jamais atteinte en jeu : MiningSummary tranche avant. Elle existe pour le réglage
             // et pour montrer dans l'aperçu ce que la fusion produit.
@@ -192,10 +202,12 @@ object Mining {
         rules(GUARDS) {
             rule("guard-shout", RuleAction.HIDE,
                 "^\\[GUARD] ",
+                compact = { "§cGuards alerted" },
                 sample = "§c[GUARD] Ooblak§r§f: §r§eTHEY'RE STEALING THE CRYSTAL! GET THEM!",
                 title = "Guard shout")
             rule("guard-escaped", RuleAction.HIDE,
                 "^Whew! That was a close one, better get out of here",
+                compact = { "§aLost the guards" },
                 sample = "§8§oWhew! That was a close one, better get out of here...",
                 title = "Escaped")
             rule("guard-stench", RuleAction.HIDE,
@@ -217,6 +229,7 @@ object Mining {
                 title = "All components")
             rule("automaton-wrong", RuleAction.HIDE,
                 "That's not one of the components I need!",
+                compact = { "§cWrong component" },
                 sample = "§rThat's not one of the components I need! Bring me one of the missing components:",
                 title = "Wrong component")
             // La liste des composants manquants : un nom nu par ligne, sous le préambule.

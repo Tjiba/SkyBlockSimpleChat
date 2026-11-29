@@ -20,13 +20,17 @@ object Npc {
 
     val rules =
         rules(WEATHER_ALERTS) {
+            // Masquer l'intro laissait un blanc : rien à l'écran entre le décroché et la météo.
             rule("weather-intro", RuleAction.COMPACT,
                 "^(?:\\[NPC] )?Professor Wynd: ✆ Hello! This is an automatic update brought to you by the Weather Alert System\\.$",
-                compact = { "" },
+                compact = { "§bWeather §8· §7incoming…" },
                 sample = "§eProfessor Wynd: §b✆ §fHello! This is an automatic update brought to you by the §6Weather Alert System§f.",
                 title = "Weather alert introduction")
+            // Hypixel dit "on the Crystal Hollows" mais "in the Dwarven Mines", et colle parfois
+            // un article devant la météo : les deux sortent du nom pour ne garder que l'utile.
             rule("weather-detected", RuleAction.COMPACT,
-                "^(?:\\[NPC] )?Professor Wynd: ✆ (?:Our systems have detected|\\.\\.\\. They have also detected) (.+?) on the (.+?)\\.$",
+                "^(?:\\[NPC] )?Professor Wynd: ✆ (?:Our systems have detected|\\.\\.\\. They have also detected) " +
+                    "(?:an? )?(.+?) (?:on|in) the (.+?)\\.$",
                 compact = { "§bWeather §8· ${Fmt.rawSpan(it.raw, it[1])} §8· ${Fmt.rawSpan(it.raw, it[2])}" },
                 sample = "§eProfessor Wynd: §b✆ §fOur systems have detected §7Rockfall §2on the §5Crystal Hollows§2.",
                 title = "Weather detected")
@@ -42,6 +46,14 @@ object Npc {
             rule("abiphone-ring", RuleAction.HIDE,
                 "^✆ RING",
                 compact = { "§a✆ §7Ring…" },
-                sample = "§a✆ RING... RING...")
+                sample = "§a✆ RING... RING...",
+                title = "Ringing")
+            // Hypixel n'accuse pas réception du décroché : cette ligne est le seul signe que
+            // l'appel est passé. Elle le dit maintenant au lieu de n'afficher qu'un nom.
+            rule("abiphone-connected", RuleAction.COMPACT,
+                "^✆ (.+?) ✆$",
+                compact = { "§a✆ ${Fmt.rawSpan(it.raw, it[1], "§f")} §8· §7picked up" },
+                sample = "§a✆ §fProfessor Wynd §a✆",
+                title = "Call picked up")
         }
 }

@@ -1,5 +1,7 @@
 package com.simplechat.config
 
+import com.simplechat.engine.PersonalAction
+import com.simplechat.engine.PersonalChannel
 import com.simplechat.engine.PersonalRule
 
 object PersonalRules : HscCategory("Custom Rules") {
@@ -7,6 +9,13 @@ object PersonalRules : HscCategory("Custom Rules") {
 
     fun list(): List<PersonalRule> = PersonalRule.decode(rules)
     fun replace(values: List<PersonalRule>) { rules = PersonalRule.encode(values) }
+
+    /** Entrées de l'ancien « Custom hidden messages » (textes séparés par des virgules), reprises
+     *  en masquages. Le réglage a disparu : seule la config d'un joueur peut encore en porter. */
+    fun legacyHides(patterns: String): List<PersonalRule> =
+        patterns.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            .map { PersonalRule(text = it, action = PersonalAction.HIDE,
+                channel = PersonalChannel.SYSTEM, caseSensitive = true) }
 }
 
 /** Les mêmes champs et widgets que le reste du menu, pour une règle ajoutée par le joueur. */

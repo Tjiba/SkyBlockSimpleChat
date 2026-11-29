@@ -5,6 +5,7 @@ import com.simplechat.rules.Category
 import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Bazaar et Hôtel des ventes : les lignes de confirmation d'ordres. */
@@ -17,6 +18,7 @@ object Bazaar {
         section = Section.ECONOMY,
         default = RuleAction.HIDE,
         description = "Escrow, submitting offers, order setup spam",
+        tab = Tab.ECONOMY,
     )
 
     val rules = rules(BAZAAR) {

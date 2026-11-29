@@ -44,6 +44,22 @@ class PersonalRuleTest {
         assertFalse(rule.copy(text = " ").matches("anything", Channel.SYSTEM))
     }
 
+    // Le co-op a son propre canal : une règle le vise sans attraper le reste du système.
+    @Test fun `coop scope stays on coop messages`() {
+        val rule = PersonalRule(text = "hello", channel = PersonalChannel.COOP)
+        assertTrue(rule.matches("Co-op > Foo: hello", Channel.COOP))
+        assertFalse(rule.matches("Party > Foo: hello", Channel.PARTY))
+        assertFalse(rule.matches("hello there", Channel.SYSTEM))
+    }
+
+    // Reprise de l'ancien « Custom hidden messages » : les entrées deviennent des masquages.
+    @Test fun `legacy hidden patterns become hide rules`() {
+        val rules = PersonalRules.legacyHides("Spam one, , Spam two ")
+        assertEquals(listOf("Spam one", "Spam two"), rules.map { it.text })
+        assertTrue(rules.all { it.action == PersonalAction.HIDE && it.channel == PersonalChannel.SYSTEM && it.caseSensitive })
+        assertTrue(PersonalRules.legacyHides("  ").isEmpty())
+    }
+
     @Test fun `channel scope includes officer and excludes unrelated messages`() {
         val rule = PersonalRule(text = "hello", channel = PersonalChannel.GUILD)
         assertTrue(rule.matches("Officer > Timo: hello", Channel.OFFICER))

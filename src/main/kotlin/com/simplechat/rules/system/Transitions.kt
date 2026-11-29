@@ -13,6 +13,22 @@ object Transitions {
     val TRANSITIONS = Group("transitions", "Server / transitions", Category.SYSTEM, Section.NONE, RuleAction.HIDE,
         description = "Warping, sending to server, queuing, welcome/profile lines, watchdog, mystery boxes, lobby ads")
 
+    val SHARE = Group("shareButtons", "Share buttons", Category.SYSTEM, Section.NONE, RuleAction.HIDE,
+        description = "The '[To PARTY chat] or [To ALL chat]' rows Hypixel sticks under a drop")
+
+    val share = rules(SHARE) {
+        rule("share-row", RuleAction.OFF,
+            "^\\[(?:Share to |To )(?:PARTY|ALL) chat] or \\[(?:Share to |To )(?:PARTY|ALL) chat]$",
+            compact = { "" },
+            sample = "§a[To PARTY chat] §7or §a[To ALL chat]",
+            title = "Share row")
+        rule("say-gg", RuleAction.OFF,
+            "^CLICK HERE to say gg!$",
+            compact = { "" },
+            sample = "§e§lCLICK HERE §eto say gg!",
+            title = "Say gg prompt")
+    }
+
     val rules = rules(TRANSITIONS) {
         rule("warp-island", RuleAction.HIDE,
             "^Warping you to your SkyBlock island\\.\\.\\.$",
@@ -48,6 +64,7 @@ object Transitions {
         // Le bloc anti-phishing arrive indenté : clean() écrase l'indentation, on ancre sur le texte.
         rule("sketchy-links", RuleAction.HIDE,
             "^(?:Clicking sketchy links can result in your account|being stolen!|Link looks suspicious\\? - Don't click it!)$",
+            compact = { "§7Careful with links" },
             sample = "  Clicking sketchy links can result in your account",
             title = "Sketchy links warning")
         rule("watchdog-announcement", RuleAction.HIDE,
@@ -61,6 +78,7 @@ object Transitions {
             title = "Watchdog ban count")
         rule("warp-out", RuleAction.HIDE,
             "You have 60 seconds to warp out! CLICK to warp now!",
+            compact = { "§eWarp out §7now" },
             sample = "§cYou have 60 seconds to warp out! CLICK to warp now!",
             title = "60 seconds to warp out")
         rule("lobby-line", RuleAction.HIDE,
@@ -69,6 +87,7 @@ object Transitions {
             title = "Lobby join/leave lines")
         rule("hoppity-hunt-begun", RuleAction.HIDE,
             "Hoppity's Hunt has begun! Help Hoppity find his Chocolate Rabbit Eggs across SkyBlock each day during the Spring!",
+            compact = { "§dHoppity's Hunt §7has begun" },
             sample = "§dHoppity's Hunt has begun! Help Hoppity find his Chocolate Rabbit Eggs across SkyBlock each day during the Spring!",
             title = "Hoppity's Hunt has begun")
         // Item pris dans le raw pour garder sa couleur de rareté. « dans une boîte » avant « une boîte ».
@@ -94,6 +113,7 @@ object Transitions {
             title = "Pet Consumables earned")
         rule("smp-ad", RuleAction.HIDE,
             "You can now create your own Hypixel SMP server!",
+            compact = { "§7Hypixel SMP ad" },
             sample = "§aYou can now create your own Hypixel SMP server!",
             title = "Hypixel SMP ad")
         rule("snow-particles", RuleAction.HIDE,

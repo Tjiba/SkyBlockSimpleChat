@@ -26,10 +26,10 @@ object Updater {
         .getModContainer("minecraft")
         .map { it.metadata.version.friendlyString }.orElse(null)
 
-    private val API_URL = "https://api.modrinth.com/v2/project/hypixelsimplechat/version" +
+    private val API_URL = "https://api.modrinth.com/v2/project/skyblocksimplechat/version" +
         (MC_VERSION?.let { "?loaders=%5B%22fabric%22%5D&game_versions=%5B%22$it%22%5D" } ?: "")
 
-    private const val MODRINTH_PAGE = "https://modrinth.com/mod/hypixelsimplechat"
+    private const val MODRINTH_PAGE = "https://modrinth.com/mod/skyblocksimplechat"
     private var latest: String? = null
     private var notified = false
 
@@ -82,7 +82,7 @@ object Updater {
         conn.requestMethod = "GET"
         conn.connectTimeout = 5000
         conn.readTimeout = 5000
-        conn.setRequestProperty("User-Agent", "HypixelSimpleChat-Mod")
+        conn.setRequestProperty("User-Agent", "SkyblockSimpleChat-Mod")
         if (conn.responseCode != 200) { conn.disconnect(); return null }
         val json = conn.inputStream.bufferedReader().use { it.readText() }
         conn.disconnect()

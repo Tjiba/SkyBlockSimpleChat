@@ -14,6 +14,7 @@ object CompactRules {
         "^Your (Healer|Mage|Berserk|Archer|Tank) stats are doubled because you are the only player using this class!")
 
     fun compact(clean: String, cfg: RuleConfig): Verdict? {
+        if (!cfg.skyblockEnabled) return null
         if (cfg.compactSoloClass) {
             val m = SOLO_CLASS.matcher(clean)
             if (m.find()) {

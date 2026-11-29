@@ -16,6 +16,7 @@ import com.simplechat.rules.common.Pets
 import com.simplechat.rules.common.Slayer
 import com.simplechat.rules.common.Warnings
 import com.simplechat.rules.islands.Dungeons
+import com.simplechat.rules.islands.Fishing
 import com.simplechat.rules.islands.Foraging
 import com.simplechat.rules.islands.Mining
 import com.simplechat.rules.lobby.Boosters
@@ -42,16 +43,20 @@ object Registry {
         Pets.PET_SPAWN, Pets.PET_SUMMON, Pets.AUTOPET,
         Combat.BOSS, Combat.DAMAGE, Combat.KILL_COMBO, Combat.MOB_ABILITY, Combat.PLAYER_DEATH,
         Economy.SACKS, Economy.PICKUP_STASH, Economy.LOOT_SHARE, Economy.GEXP, Economy.RARE_REWARD,
+        Economy.COINS, Notifications.NAGS,
         Server.PROFILE_ID, Server.ROUTING,
-        Transitions.TRANSITIONS, Notifications.NOTIFICATIONS, Dungeons.DUNGEONS,
+        Transitions.TRANSITIONS, Transitions.SHARE, Notifications.NOTIFICATIONS, Dungeons.DUNGEONS,
         Foraging.TREE_GIFT, Foraging.FLOOR_DROP, Foraging.TIMBER, Foraging.DAILY_BUFF,
         Foraging.TORRHUS, Foraging.HIVE,
-        Foraging.APPEARED, Foraging.SHARDS, Foraging.HUNTING, Foraging.HONEY_TREE,
+        Foraging.APPEARED, Foraging.SHARDS, Foraging.SIZE, Foraging.HUNTING, Foraging.HONEY_TREE,
         Foraging.SAFARI_ENTRY, Foraging.SAFARI_CAPTURE, Foraging.SAFARI_MANAGER, Foraging.SAFARI_SUMMARY,
         Foraging.SAFARI_MILESTONES, Foraging.SAFARI_DISABLED, Foraging.BIRDFEEDER,
-        Mining.CHEST_SUMMARY, Mining.CHEST, Mining.TOOL, Mining.SKY_MALL, Mining.PICKAXE,
+        Mining.COMPACTOR, Mining.CHEST_SUMMARY, Mining.CHEST, Mining.TOOL, Mining.SKY_MALL, Mining.PICKAXE,
         Mining.CRYSTAL, Mining.DETECTOR, Mining.KEEPER, Mining.GUARDS, Mining.AUTOMATON,
+        Fishing.TROPHY, Fishing.GOOD_CATCH, Fishing.DOUBLE_HOOK, Fishing.HOTSPOT, Fishing.LILY,
+        Fishing.GOLDEN_FISH,
         Abilities.ABILITIES, Combat.COMBAT_HEAL, Drops.SKYBLOCK_XP, Drops.REWARDS,
+        Misc.TELEPORT_PAD, Misc.LOADOUT,
         Misc.MISC, Bazaar.BAZAAR, Slayer.SLAYER, Events.EVENTS, Warnings.WARNINGS,
     )
 
@@ -64,9 +69,11 @@ object Registry {
             // Avant Combat : son générique "… DOWN!" avalerait le "BEEHEEMOTH DOWN!" de Torrhus.
             // Avant Npc : leurs PNJ nommés — safari, Keepers, automate — ont leur propre réglage,
             // le "[NPC] " générique les avalerait.
-            Foraging.rules + Mining.rules + Dungeons.npc + Npc.rules +
+            Foraging.rules + Mining.rules + Fishing.rules + Misc.pads +
+            Dungeons.npc + Npc.rules +
             Combat.rules + Economy.rules + Server.rules +
             // Groupes de spam : un réglage pour plusieurs messages.
+            Transitions.share + Notifications.nags +
             Transitions.rules + Notifications.rules + Dungeons.rules +
             Abilities.rules + Combat.spam + Drops.rules +
             Misc.rules + Bazaar.rules + Slayer.rules + Events.rules + Warnings.rules
@@ -75,9 +82,10 @@ object Registry {
     val byGroup: Map<Group, List<Rule>> = rules.groupBy { it.group }
 
     /** Première règle qui matche, ou null. [list] permet de tester un sous-ensemble. */
-    fun find(clean: String, raw: String, list: List<Rule> = rules): Pair<Rule, Match>? {
+    fun find(clean: String, raw: String, list: List<Rule> = rules,
+             cfg: RuleConfig = RuleConfig.DEFAULT): Pair<Rule, Match>? {
         for (rule in list) {
-            val m = rule.match(clean, raw) ?: continue
+            val m = rule.match(clean, raw, cfg) ?: continue
             return rule to m
         }
         return null
@@ -85,7 +93,7 @@ object Registry {
 
     /** Verdict de la première règle qui matche, ou null si aucune (l'appelant enchaîne). */
     fun match(clean: String, raw: String, cfg: RuleConfig): Verdict? {
-        val (rule, m) = find(clean, raw) ?: return null
+        val (rule, m) = find(clean, raw, rules, cfg) ?: return null
         if (!enabled(rule.group.category, cfg)) return Verdict.Pass
         val short = rule.compact?.invoke(m)
         // Compact vide = rien à montrer : la phrase disparaît même si son groupe est en COMPACT.

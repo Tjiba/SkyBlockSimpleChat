@@ -5,6 +5,7 @@ import com.simplechat.rules.Registry
 import com.simplechat.rules.Section
 import com.simplechat.rules.Tab
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -31,6 +32,8 @@ class MenuLayoutTest {
     @Test fun `a multi-section tab keeps its headers`() {
         assertEquals(listOf("GENERAL", "TORRHUS", "HUNTING", "SAFARI"), skyblock["Foraging"]!!.keys.toList())
         assertEquals(listOf("GENERAL", "CRYSTAL HOLLOWS"), skyblock["Mining"]!!.keys.toList())
+        assertEquals(listOf("GENERAL", "LAVA FISHING"), skyblock["Fishing"]!!.keys.toList())
+        assertEquals(listOf("DROPS", "ECONOMY"), skyblock["Economy"]!!.keys.toList())
     }
 
     // L'ordre des sections vient de l'enum, pas de celui — mouvant — de Registry.groups.
@@ -51,9 +54,46 @@ class MenuLayoutTest {
 
     @Test fun `non-rule settings keep their spot`() {
         val general = skyblock["General"]!!
-        assertEquals(listOf("enabled", "customPatterns"), general["GENERAL"]!!.take(2))
+        assertEquals("enabled", general["GENERAL"]!!.first())
         assertTrue("hoppity" in general["WORLD"]!!)
-        assertEquals(listOf("bazaarItemsColor", "bazaarSalesColor"), general["ECONOMY"]!!.take(2))
+        // Un extra suit sa section, même quand elle déménage dans un onglet dédié.
+        assertEquals(listOf("bazaarItemsColor", "bazaarSalesColor"),
+            skyblock["Economy"]!!["ECONOMY"]!!.take(2))
+        assertTrue("soloClass" in skyblock["Dungeons"]!!.values.first())
+    }
+
+    // Le gris reste le défaut partout ailleurs ; l'onglet Fishing a ses deux en-têtes teintés,
+    // comme Foraging et Mining ont les leurs.
+    @Test fun `the fishing tab is tinted like its neighbours`() {
+        assertNotEquals(MenuTheme.ACCENT, MenuTheme.tabAccent("Fishing"))
+        for (section in skyblock["Fishing"]!!.keys) {
+            assertNotEquals(MenuTheme.TEXT_FAINT, MenuTheme.sectionTint("Fishing", section), section)
+        }
+    }
+
+    // La barre d'onglets ne doit jamais dépasser du panneau : elle se replie.
+    @Test fun `tabs wrap instead of running past the panel`() {
+        val tabs = listOf("General", "Dungeons", "Foraging", "Mining", "Fishing")
+        val width = { t: String -> t.length * 10 }
+
+        assertEquals(listOf(tabs), MenuLayout.tabRows(tabs, 1000, 4, width))
+        assertEquals(
+            listOf(listOf("General", "Dungeons"), listOf("Foraging", "Mining"), listOf("Fishing")),
+            MenuLayout.tabRows(tabs, 160, 4, width))
+    }
+
+    // Quoi qu'il arrive, chaque onglet apparaît une fois et une seule, dans l'ordre.
+    @Test fun `wrapping never drops, repeats or reorders a tab`() {
+        val tabs = MenuLayout.views["SkyBlock"]!!.keys.toList()
+        for (w in listOf(0, 1, 30, 60, 100, 240, 10_000)) {
+            val rows = MenuLayout.tabRows(tabs, w, 4) { it.length * 10 }
+            assertEquals(tabs, rows.flatten(), "largeur $w")
+            assertTrue(rows.all { it.isNotEmpty() }, "ligne vide à $w")
+        }
+    }
+
+    @Test fun `no tab, no row`() {
+        assertEquals(emptyList<List<String>>(), MenuLayout.tabRows(emptyList(), 100, 4) { 10 })
     }
 
     @Test fun `each phrase sits right under its group`() {

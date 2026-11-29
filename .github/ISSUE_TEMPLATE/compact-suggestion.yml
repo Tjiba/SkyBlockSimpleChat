@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping compact Hypixel Simple Chat! 🎉
+        Thanks for helping compact Skyblock Simple Chat! 🎉
 
         **Color codes:** use `§` codes for colors — e.g. `§6` gold, `§7` grey, `§a` green, `§c` red, `§e` yellow, `§8` dark grey.
         Example format: `§6Booster §f2x §7· 2h`

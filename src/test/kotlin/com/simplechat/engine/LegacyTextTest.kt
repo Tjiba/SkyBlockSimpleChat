@@ -8,6 +8,13 @@ class LegacyTextTest {
         assertEquals(listOf(Seg("hello", null)), LegacyText.parse("hello"))
     }
 
+    // L'espacement est ce qui situe une ligne dans un pavé d'Hypixel : strip ne doit pas y toucher.
+    @Test fun `strip drops the codes and keeps the spacing`() {
+        assertEquals("  [MVP+] Foo: hi", LegacyText.strip("  §9[MVP§6+§9] §fFoo§7: §fhi"))
+        assertEquals("teal", LegacyText.strip("§#55FFFFteal"))
+        assertEquals("plain", LegacyText.strip("plain"))
+    }
+
     @Test fun `color codes split into segments with rgb`() {
         assertEquals(
             listOf(Seg("[MVP", 0x5555FF), Seg("+", 0xFFAA00), Seg("]", 0x5555FF)),

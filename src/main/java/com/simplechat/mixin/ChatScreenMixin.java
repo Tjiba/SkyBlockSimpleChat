@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.simplechat.HscChatAccess;
 import com.simplechat.IHscChat;
 import com.simplechat.config.Settings;
-import com.simplechat.engine.CustomHide;
+import com.simplechat.engine.LegacyText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -38,6 +38,8 @@ public class ChatScreenMixin {
     private static String hsc$applied;
     private static int hsc$matches = -1;
     private static int hsc$tab = 0; // 0=All,1=Local,2=Party,3=Guild
+    // Message en cours de frappe, mis de côté pendant une recherche.
+    private static String hsc$draft = "";
 
     @Shadow
     protected EditBox input;
@@ -66,6 +68,7 @@ public class ChatScreenMixin {
     private void hsc$reset(CallbackInfo ci) {
         hsc$searchMode = false;
         hsc$applied = null;
+        hsc$draft = "";
         IHscChat c = HscChatAccess.current;
         if (c != null) {
             c.hsc$applySearch("");
@@ -106,7 +109,7 @@ public class ChatScreenMixin {
             // Hypixel laisse ses « § » dans le texte du composant : collés ailleurs ils ressortent
             // en « 6lPET DROP! ». On copie ce qui est lisible, l'espacement d'origine gardé.
             Minecraft.getInstance().keyboardHandler.setClipboard(
-                    CustomHide.INSTANCE.stripColors(msg.content().getString()));
+                    LegacyText.INSTANCE.strip(msg.content().getString()));
             HscChatAccess.copyTime = System.currentTimeMillis();
             HscChatAccess.copyX = (int) event.x();
             HscChatAccess.copyY = (int) event.y();
@@ -126,19 +129,26 @@ public class ChatScreenMixin {
         int key = event.key();
         boolean ctrl = event.hasControlDown();
         if (key == InputConstants.getKey("key.keyboard.f").getValue() && ctrl) {
-            hsc$searchMode = !hsc$searchMode;
-            input.setValue("");
-            hsc$applied = null;
-            if (!hsc$searchMode) hsc$clearSearch();
+            hsc$toggleSearch(!hsc$searchMode);
             cir.setReturnValue(true);
             return;
         }
         if (hsc$searchMode && (key == InputConstants.getKey("key.keyboard.escape").getValue() || key == InputConstants.getKey("key.keyboard.enter").getValue() || key == InputConstants.getKey("key.keyboard.keypad.enter").getValue())) { // sortir
-            hsc$searchMode = false;
-            input.setValue("");
-            hsc$applied = null;
-            hsc$clearSearch();
+            hsc$toggleSearch(false);
             cir.setReturnValue(true);
+        }
+    }
+
+    /** Entre ou sort du mode recherche. Le message en cours de frappe est mis de côté à l'entrée et
+     *  rendu à la sortie : un Ctrl+F ne doit pas effacer ce que le joueur était en train d'écrire. */
+    private void hsc$toggleSearch(boolean on) {
+        if (on) hsc$draft = input.getValue();
+        hsc$searchMode = on;
+        hsc$applied = null;
+        input.setValue(on ? "" : hsc$draft);
+        if (!on) {
+            hsc$draft = "";
+            hsc$clearSearch();
         }
     }
 

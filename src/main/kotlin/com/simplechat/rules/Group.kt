@@ -22,15 +22,19 @@ enum class Section(val title: String) {
     CRYSTAL_HOLLOWS("CRYSTAL HOLLOWS"),
     TORRHUS("TORRHUS"),
     HUNTING("HUNTING"),
+    LAVA("LAVA FISHING"),
     SAFARI("SAFARI"),
     DUNGEONS("DUNGEONS"),
 }
 
 /** Contenu assez fourni pour sa propre page. L'ordre de déclaration est celui des onglets. */
 enum class Tab(val title: String) {
+    COMBAT("Combat"),
+    ECONOMY("Economy"),
     DUNGEONS("Dungeons"),
     FORAGING("Foraging"),
     MINING("Mining"),
+    FISHING("Fishing"),
 }
 
 /**

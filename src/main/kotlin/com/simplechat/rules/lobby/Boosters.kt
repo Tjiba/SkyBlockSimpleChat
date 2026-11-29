@@ -15,13 +15,15 @@ object Boosters {
     val PLAYTIME = Group("playtimeTicket", "Playtime ticket", Category.LOBBY, Section.NONE, RuleAction.COMPACT)
     val REWARD_LINK = Group("rewardLink", "Reward website link", Category.LOBBY, Section.NONE, RuleAction.COMPACT)
 
+    private val BOOSTER_HOURS = Regex("have (\\w+) hours?")
+
     val rules =
         rules(BOOSTER) {
             // La durée est écrite en toutes lettres et reste optionnelle selon le type de booster.
             rule("booster-activated", RuleAction.COMPACT,
                 "^Activated your booster\\. You now have .* of ([0-9.]+)x coins\\.",
                 compact = {
-                    val hours = Regex("have (\\w+) hours?").find(it.clean)?.groupValues?.get(1) ?: ""
+                    val hours = BOOSTER_HOURS.find(it.clean)?.groupValues?.get(1) ?: ""
                     "§eBooster §f${it[1]}x§e coins §7· ${Fmt.wordToHours(hours)}"
                 },
                 sample = "Activated your booster. You now have three hours of 4.0x coins.")

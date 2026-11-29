@@ -24,9 +24,13 @@ class ConfigEntry(
     val description: String,
     val default: Any,
     val enumConstants: List<Enum<*>> = emptyList(),
+    val min: Int = Int.MIN_VALUE,
+    val max: Int = Int.MAX_VALUE,
 ) {
+    // Borné ici plutöt qu'à chaque lecture : une valeur tapée au clavier ou relue d'un
+    // fichier édité à la main ne doit pas sortir de la plage annoncée par le menu.
     var value: Any = default
-        set(v) { field = v; revision++ }
+        set(v) { field = if (kind == EntryKind.INT && v is Int) v.coerceIn(min, max) else v; revision++ }
 
     companion object {
         /** Incrémenté à chaque écriture : permet d'invalider les instantanés en cache. */
@@ -47,6 +51,8 @@ class ConfigEntry(
 class EntryMeta {
     var name = ""
     var description = ""
+    var min = Int.MIN_VALUE
+    var max = Int.MAX_VALUE
 }
 
 /** Groupe d'options (racine ou catégorie). Chaque delegate enregistre son entrée à la déclaration. */
@@ -56,7 +62,7 @@ open class ConfigGroup {
     private fun <T : Any> register(kind: EntryKind, default: T, constants: List<Enum<*>>, block: EntryMeta.() -> Unit) =
         PropertyDelegateProvider<Any?, ReadWriteProperty<Any?, T>> { _, prop ->
             val meta = EntryMeta().apply(block)
-            val entry = ConfigEntry(prop.name, kind, meta.name, meta.description, default, constants)
+            val entry = ConfigEntry(prop.name, kind, meta.name, meta.description, default, constants, meta.min, meta.max)
             entries[prop.name] = entry
             object : ReadWriteProperty<Any?, T> {
                 @Suppress("UNCHECKED_CAST")
@@ -79,7 +85,11 @@ open class ConfigGroup {
     }
 }
 
-open class HscCategory(val id: String) : ConfigGroup()
+/**
+ * Groupe d'options nommé dans le menu. [id] est la clé écrite dans le fichier de config : le
+ * renommer réinitialise les réglages des joueurs. [title] est le libellé affiché, libre de bouger.
+ */
+open class HscCategory(val id: String, val title: String = id) : ConfigGroup()
 
 /**
  * Config racine : entrées + catégories, persistée en JSON via Gson (fourni par Minecraft).

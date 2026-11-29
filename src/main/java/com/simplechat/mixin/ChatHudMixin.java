@@ -116,10 +116,16 @@ public abstract class ChatHudMixin implements IHscChat {
         final String[] tokens = q.isEmpty() ? new String[0] : q.split("\\s+");
         java.util.function.Predicate<GuiMessage> pred = m -> {
             // Hypixel laisse ses « § » dans le texte du composant : sans clean, ni le canal ni la
-            // recherche ne voient le vrai texte de la ligne.
-            String content = ChatRules.INSTANCE.clean(m.content().getString());
+            // recherche ne voient le vrai texte de la ligne. Gardé sur la ligne : la recherche
+            // repasse sur tout l'historique à chaque frappe, et le texte d'un GuiMessage ne bouge plus.
+            IHscMessage tagged = (IHscMessage) (Object) m;
+            String content = tagged.hsc$getClean();
+            if (content == null) {
+                content = ChatRules.INSTANCE.clean(m.content().getString());
+                tagged.hsc$setClean(content);
+            }
             if (tab != 0) {
-                com.simplechat.engine.Channel ch = ((IHscMessage) (Object) m).hsc$getChannel();
+                com.simplechat.engine.Channel ch = tagged.hsc$getChannel();
                 if (ch == null) ch = ChatRules.INSTANCE.classify(hsc$stripLead(content));
                 if (!com.simplechat.engine.ChatChannel.INSTANCE.visible(ch, tab)) return false;
             }
@@ -200,11 +206,10 @@ public abstract class ChatHudMixin implements IHscChat {
     // Historique étendu : remplace la limite vanilla de 100 (allMessages + lignes visibles) par le réglage.
     // require=0 : si un patch MC déplace la constante, on retombe sur les 100 vanilla au lieu de crasher.
     // Composable avec Skysoft : ne réserve pas la constante et conserve une limite déjà plus grande.
-    // TODO le 2048 est aussi en dur dans Collapse.MAX_KEYS et dans le réglage, à factoriser.
     @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"), require = 0)
     private int hsc$maxHistory(int original) {
         if (!com.simplechat.config.Settings.INSTANCE.getMasterEnabled()) return original;
-        return Math.max(original, Math.max(100, Math.min(2048, com.simplechat.config.Settings.INSTANCE.getMaxMessages())));
+        return Math.max(original, com.simplechat.config.Settings.INSTANCE.getMaxMessages());
     }
 
     @Inject(
@@ -232,6 +237,8 @@ public abstract class ChatHudMixin implements IHscChat {
         boolean warned = !stripped.equals(legacy);
         legacy = stripped;
         String clean = ChatRules.INSTANCE.clean(legacy);
+        com.simplechat.engine.Channel channel = ChatRules.INSTANCE.classify(clean);
+        hsc$incomingChannel = channel;
         // Le séparateur d'ouverture n'est identifiable qu'à l'arrivée du stash, timestamp compris.
         if (hsc$lastBlank != null && com.simplechat.PickupStash.INSTANCE.trimsPadding(clean, cfg)) {
             hsc$removeLine(hsc$lastBlank, 1);
@@ -241,16 +248,18 @@ public abstract class ChatHudMixin implements IHscChat {
         hsc$lastSeparator = null;
         // Le séparateur appartient au résumé seulement si son en-tête arrive juste après.
         if (separator != null && (com.simplechat.SafariSummary.INSTANCE.trimsOpening(clean, cfg)
-                || com.simplechat.MiningSummary.INSTANCE.trimsOpening(clean, cfg))) {
+                || com.simplechat.MiningSummary.INSTANCE.trimsOpening(clean, cfg)
+                || com.simplechat.LilySummary.INSTANCE.trimsOpening(clean, cfg))) {
             hsc$removeLine(separator, 1);
         }
         if (warned && clean.isEmpty()) { ci.cancel(); return; }
+        com.simplechat.TrophyTotals.INSTANCE.record(clean);
         // Un filtre personnel masque avant les lots pour ne pas réintroduire le texte dans un résumé.
         String giftTotals = hsc$treeGiftTotals(clean, legacy, original);
         com.simplechat.engine.PersonalRule personal = null;
         if (cfg.getMasterEnabled()) {
             for (com.simplechat.engine.PersonalRule rule : cfg.getPersonalRules()) {
-                if (rule.matches(legacy, ChatRules.INSTANCE.classify(clean))) { personal = rule; break; }
+                if (rule.matches(legacy, channel)) { personal = rule; break; }
             }
         }
         if (personal != null && personal.getAction() == com.simplechat.engine.PersonalAction.HIDE) {
@@ -258,6 +267,7 @@ public abstract class ChatHudMixin implements IHscChat {
             ci.cancel(); return;
         }
         Verdict v = com.simplechat.SafariSummary.INSTANCE.process(clean, cfg);
+        if (v == null) v = com.simplechat.LilySummary.INSTANCE.process(clean, cfg);
         // Le pavé de coffre se reconnaît à la couleur de ses barres : il lui faut le brut.
         if (v == null) v = com.simplechat.MiningSummary.INSTANCE.process(clean, legacy, cfg);
         if (v == null) v = com.simplechat.PickupStash.INSTANCE.process(clean, cfg, legacy);
@@ -270,14 +280,11 @@ public abstract class ChatHudMixin implements IHscChat {
         Verdict batch = com.simplechat.BazaarSummary.INSTANCE.process(clean, legacy, v, cfg);
         if (batch != null) v = batch;
 
-        // Les sourdines et filtres personnels restent prioritaires ; seuls les boutons système
-        // sont sauvés d'une règle de nettoyage. Les résumés masquent volontairement leurs lignes
-        // intermédiaires, même cliquables (Hoppity porte un clic pour ouvrir sa collection).
+        // Seule la ligne cliquable de l'Abiphone échappe au masquage de sa sonnerie.
+        // Un pseudo ou une notification cliquable ne doit pas annuler le réglage HIDE.
         if (v instanceof Verdict.Hide && !summarized && hsc$incomingChannel == com.simplechat.engine.Channel.SYSTEM
-                && hsc$hasActionClick(original)
-                && !com.simplechat.engine.CustomHide.INSTANCE.matches(legacy, cfg)
-                && !com.simplechat.PickupStash.INSTANCE.isLine(clean)) {
-            com.simplechat.Debug.logGuard("clickable button", legacy);
+                && clean.startsWith("✆ RING") && hsc$hasActionClick(original)) {
+            com.simplechat.Debug.logGuard("Abiphone pickup", legacy);
             v = com.simplechat.engine.Verdict.Pass.INSTANCE;
         }
         if (v instanceof Verdict.Hide) {
@@ -288,7 +295,7 @@ public abstract class ChatHudMixin implements IHscChat {
 
         com.simplechat.engine.UnreadChannels.INSTANCE.select(
                 com.simplechat.config.Settings.INSTANCE.getChatTabs() && com.simplechat.config.Settings.INSTANCE.getTabFilterMode() && com.simplechat.config.Settings.INSTANCE.getUnreadNotifications(), hsc$tabCode);
-        com.simplechat.engine.UnreadChannels.INSTANCE.received(ChatRules.INSTANCE.classify(clean));
+        com.simplechat.engine.UnreadChannels.INSTANCE.received(channel);
 
         // #2 : préserver les items/entités linkés -> ne pas reformater un message joueur qui en contient.
         if (v instanceof Verdict.Segments && hsc$hasItemLink(original)) {
@@ -307,12 +314,13 @@ public abstract class ChatHudMixin implements IHscChat {
         // #3 : collapse intelligent (normalise les nombres) pour les messages système reformatés.
         boolean smart = cfg.getSmartCollapse() && (v instanceof Verdict.Replace);
         String key = smart ? ChatRules.INSTANCE.collapseKey(clean) : clean;
-        boolean system = ChatRules.INSTANCE.classify(clean) == com.simplechat.engine.Channel.SYSTEM;
+        boolean system = channel == com.simplechat.engine.Channel.SYSTEM;
         // Les lignes d'un pavé doivent rester à leur place ; les gains d'XP restent distincts.
         boolean groupable = !system || (com.simplechat.rules.Fmt.INSTANCE.indent(legacy).isEmpty()
                 && !com.simplechat.rules.common.Drops.INSTANCE.isSkyblockXp(clean)
                 && !com.simplechat.SafariSummary.INSTANCE.isUpdating()
-                && !com.simplechat.MiningSummary.INSTANCE.isUpdating());
+                && !com.simplechat.MiningSummary.INSTANCE.isUpdating()
+                && !com.simplechat.LilySummary.INSTANCE.isUpdating());
         Component base;
         if (v instanceof Verdict.Segments sv) {
             base = buildSegs(sv.getSegs());
@@ -355,6 +363,8 @@ public abstract class ChatHudMixin implements IHscChat {
         if (safari != null) hsc$removeLine(safari, Integer.MAX_VALUE);
         String chest = com.simplechat.MiningSummary.INSTANCE.stale();
         if (chest != null) hsc$removeLine(chest, Integer.MAX_VALUE);
+        String lily = com.simplechat.LilySummary.INSTANCE.stale();
+        if (lily != null) hsc$removeLine(lily, Integer.MAX_VALUE);
 
         Collapse.Seen seen = cfg.getGroupRepeats() && groupable ? Collapse.INSTANCE.seen(key) : null;
 
@@ -384,6 +394,7 @@ public abstract class ChatHudMixin implements IHscChat {
             if (groupable) Collapse.INSTANCE.remember(key, base.getString(), 1);
             com.simplechat.SafariSummary.INSTANCE.displayed(base.getString());
             com.simplechat.MiningSummary.INSTANCE.displayed(base.getString());
+            com.simplechat.LilySummary.INSTANCE.displayed(base.getString());
             return;
         }
 
@@ -399,6 +410,7 @@ public abstract class ChatHudMixin implements IHscChat {
         com.simplechat.Debug.logRendered(disp.getString());
         com.simplechat.SafariSummary.INSTANCE.displayed(disp.getString());
         com.simplechat.MiningSummary.INSTANCE.displayed(disp.getString());
+        com.simplechat.LilySummary.INSTANCE.displayed(disp.getString());
         reAdd(disp, sig, src, tag, ci);
     }
 
@@ -444,6 +456,7 @@ public abstract class ChatHudMixin implements IHscChat {
     private static Component hsc$withClickables(Component compact, Component original) {
         net.minecraft.network.chat.MutableComponent out = Component.empty().append(compact);
         String shortText = compact.getString();
+        String head = original.getString().stripLeading();
         original.visit((style, text) -> {
             net.minecraft.network.chat.ClickEvent e = style.getClickEvent();
             if (!(e instanceof net.minecraft.network.chat.ClickEvent.RunCommand)
@@ -453,8 +466,9 @@ public abstract class ChatHudMixin implements IHscChat {
             // Un bouton est court et entre crochets. Tout ce qui ressemble à une phrase est
             // exclu : le recoller réafficherait le texte qu'on vient de raccourcir.
             String run = text.trim();
+            // Un rang ("[MVP+]") passerait ce test : il ouvre la ligne, un vrai bouton jamais.
             boolean button = run.length() <= 24 && run.startsWith("[") && run.endsWith("]")
-                    && !shortText.contains(run);
+                    && !shortText.contains(run) && !head.startsWith(run);
             if (button) out.append(Component.literal(" ").append(Component.literal(run).setStyle(style)));
             else out.withStyle(s -> s.withClickEvent(e).withHoverEvent(style.getHoverEvent()));
             return java.util.Optional.empty();

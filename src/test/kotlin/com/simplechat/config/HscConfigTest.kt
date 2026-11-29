@@ -15,7 +15,7 @@ import java.nio.file.Path
  */
 class HscConfigTest {
 
-    private class Cat : HscCategory("Cat") {
+    private class Cat : HscCategory("Cat", "Shown name") {
         var mode by enum(ChatMode.COMPACT) { name = "Mode" }
         var tint by color(0x112233) { name = "Tint" }
     }
@@ -23,6 +23,7 @@ class HscConfigTest {
     private class Cfg(dir: Path) : HscConfig("simplechat/config", dir) {
         var flag by boolean(true) { name = "Flag" }
         var count by int(3) { name = "Count" }
+        var bounded by int(200) { name = "Bounded"; min = 100; max = 2048 }
         var label by string("hi") { name = "Label" }
         val cat = Cat()
 
@@ -52,6 +53,31 @@ class HscConfigTest {
             assertEquals(0xAABBCC, cat.tint)
             assertEquals(RuleAction.HIDE, cat.entries["some-rule"]!!.getEnum())
         }
+    }
+
+    // Une valeur hors plage vient du clavier ou d'un fichier édité à la main : bornée des l'écriture,
+    // pas à chaque lecture, sinon chaque appelant doit y penser.
+    @Test fun `a bounded int never leaves its range`(@TempDir dir: Path) {
+        Cfg(dir).apply {
+            bounded = 99_999
+            assertEquals(2048, bounded)
+            bounded = -5
+            assertEquals(100, bounded)
+            save()
+        }
+        Files.writeString(dir.resolve("simplechat/config.json"),
+            Files.readString(dir.resolve("simplechat/config.json")).replace("\"bounded\": 100", "\"bounded\": 999999"))
+        Cfg(dir).apply { load(); assertEquals(2048, bounded) }
+    }
+
+    // Le libellé affiché peut bouger ; l'id reste la clé du fichier, sinon un simple renommage
+    // dans le menu effacerait les réglages des joueurs.
+    @Test fun `the shown name never becomes the config key`(@TempDir dir: Path) {
+        val cfg = Cfg(dir).apply { cat.tint = 0x445566; save() }
+        assertEquals("Shown name", cfg.cat.title)
+        val json = Files.readString(dir.resolve("simplechat/config.json"))
+        assertTrue(json.contains("\"Cat\""), json)
+        assertFalse(json.contains("Shown name"), json)
     }
 
     @Test fun `an interrupted save leaves the previous file intact`(@TempDir dir: Path) {

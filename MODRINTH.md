@@ -1,10 +1,10 @@
 <div align="center">
 
-# Hypixel Simple Chat
+# Skyblock Simple Chat
 
 ### Your chat. Your rules.
 
-<img src="https://cdn.modrinth.com/data/cached_images/d766bdd385805778d65171cab8422686c4114c56.jpeg" width="124" alt="Hypixel Simple Chat">
+<img src="https://cdn.modrinth.com/data/cached_images/d766bdd385805778d65171cab8422686c4114c56.jpeg" width="124" alt="Skyblock Simple Chat">
 
 Cleans up Hypixel Skyblock chat, 200+ formatted msg , chat tabs, History, search, change color etc...
 
@@ -39,9 +39,9 @@ Cleans up Hypixel Skyblock chat, 200+ formatted msg , chat tabs, History, search
 - Custom highlight colors, bold, italic and underline
 - Ctrl+F search, right-click copy and extended history
 - Compact Pickup Stash reminders with a working `[PICK UP]` button and grouped pickup summaries
-- Player muting with `/hsc mute <name>` and `/hsc unmute <name>`
+- Player muting with `/ssc mute <name>` and `/ssc unmute <name>`
 - Optional `[HH:MM]` timestamps
-- Config menu with settings search, tooltips, HSV color picker, presets and live previews
+- Config menu with settings search, tooltips, HSV color picker and live previews
 - Master switch: turn the mod off to restore vanilla chat behavior
 - Client-side only, with a built-in update checker
 
@@ -61,7 +61,7 @@ Highlight words with your own colors and **bold**, *italic* or underline — or 
 
 **Example:** highlight `downtime` in Party chat → Anyone need **downtime**?
 
-*Bold illustrates the highlight here; colors are customizable in-game.* Open **`/hsc` → Custom Rules** to get started.
+*Bold illustrates the highlight here; colors are customizable in-game.* Open **`/ssc` → Custom Rules** to get started.
 
 ---
 
@@ -81,7 +81,7 @@ Running a Discord bridge in your guild? Simple Chat cleans up its relayed messag
 
 Made with ❤️ by **[Tjiba](https://github.com/Tjiba)**
 
-**[💬 Discord](https://discord.gg/AbyVvwqmUF)** · **[🐛 Report a bug](https://github.com/Tjiba/HypixelSimpleChat/issues)** · **[📋 Changelog](https://modrinth.com/mod/hypixelsimplechat/changelog)**
+**[💬 Discord](https://discord.gg/AbyVvwqmUF)** · **[🐛 Report a bug](https://github.com/Tjiba/HypixelSimpleChat/issues)** · **[📋 Changelog](https://modrinth.com/mod/skyblocksimplechat/changelog)**
 
 ⭐ *If Simple Chat helps you, follow the project on Modrinth for updates!*
 

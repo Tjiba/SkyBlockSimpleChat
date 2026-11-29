@@ -5,7 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 enum class PersonalAction { HIGHLIGHT, HIDE }
-enum class PersonalChannel { ALL, PUBLIC, PARTY, GUILD, WHISPER, SYSTEM }
+enum class PersonalChannel { ALL, PUBLIC, PARTY, GUILD, COOP, WHISPER, SYSTEM }
 
 data class PersonalRule(
     val text: String = "",
@@ -22,7 +22,7 @@ data class PersonalRule(
         if (!enabled || text.isBlank()) return false
         val actual = if (source == Channel.OFFICER) "GUILD" else source.name
         if (channel != PersonalChannel.ALL && channel.name != actual) return false
-        return CustomHide.stripColors(raw).contains(text, ignoreCase = !caseSensitive)
+        return LegacyText.strip(raw).contains(text, ignoreCase = !caseSensitive)
     }
 
     companion object {

@@ -36,10 +36,13 @@ class ChannelHistoryTest {
         assertFalse(ChatChannel.visible(party.`hsc$getChannel`(), 3))
     }
 
-    @Test fun `local excludes private group channels but keeps public system and whispers`() {
+    // Le co-op reste dans Local : il n'a pas d'onglet à lui, et l'en sortir le rendrait invisible
+    // partout sauf dans All.
+    @Test fun `local excludes private group channels but keeps public system whispers and coop`() {
         for (channel in Channel.entries) {
             assertTrue(ChatChannel.visible(channel, 0))
-            assertEquals(channel in listOf(Channel.PUBLIC, Channel.SYSTEM, Channel.WHISPER), ChatChannel.visible(channel, 1))
+            assertEquals(channel in listOf(Channel.PUBLIC, Channel.SYSTEM, Channel.WHISPER, Channel.COOP),
+                ChatChannel.visible(channel, 1))
             assertEquals(channel == Channel.PARTY, ChatChannel.visible(channel, 2))
             assertEquals(channel in listOf(Channel.GUILD, Channel.OFFICER), ChatChannel.visible(channel, 3))
         }

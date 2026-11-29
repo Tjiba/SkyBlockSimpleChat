@@ -1,11 +1,14 @@
 package com.simplechat.rules
 
+import com.simplechat.config.RuleConfig
 import com.simplechat.engine.RuleAction
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
-/** Captures du pattern + textes d'origine, passés au compact. `it[1]` = premier groupe. */
-class Match(private val m: Matcher, val clean: String, val raw: String) {
+/** Captures du pattern + textes d'origine, passés au compact. `it[1]` = premier groupe.
+ *  [cfg] n'intéresse que les compacts à options ; le défaut suffit partout ailleurs. */
+class Match(private val m: Matcher, val clean: String, val raw: String,
+            val cfg: RuleConfig = RuleConfig.DEFAULT) {
     operator fun get(i: Int): String = m.group(i) ?: ""
 }
 
@@ -25,9 +28,9 @@ class Rule(
     val sample: String,
     val title: String?,
 ) {
-    fun match(clean: String, raw: String): Match? {
+    fun match(clean: String, raw: String, cfg: RuleConfig = RuleConfig.DEFAULT): Match? {
         val m = pattern.matcher(clean)
-        return if (m.find()) Match(m, clean, raw) else null
+        return if (m.find()) Match(m, clean, raw, cfg) else null
     }
 }
 

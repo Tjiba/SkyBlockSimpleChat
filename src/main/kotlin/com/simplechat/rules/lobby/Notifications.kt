@@ -13,6 +13,37 @@ object Notifications {
     val NOTIFICATIONS = Group("notifications", "Notifications", Category.LOBBY, Section.NONE, RuleAction.HIDE,
         description = "Tipped players, plasmaflux, bank interest, hunting catches, achievements, unclaimed rewards reminder")
 
+    val NAGS = Group("lobbyNags", "Booster and cookie reminders", Category.LOBBY, Section.NONE, RuleAction.HIDE,
+        description = "No booster active, Hype limit, Booster Cookie reminders, holiday and allowance bonuses")
+
+    val nags = rules(NAGS) {
+        rule("no-booster", RuleAction.HIDE,
+            "^No one has a network booster active right now",
+            compact = { "" },
+            sample = "§cNo one has a network booster active right now! Try again later.",
+            title = "No booster active")
+        rule("hype-limit", RuleAction.HIDE,
+            "^➤ You have reached your Hype limit!",
+            compact = { "" },
+            sample = "§e➤ You have reached your Hype limit! Add Hype to Prototype Lobby minigames by right-clicking with the Hype Diamond!",
+            title = "Hype limit")
+        rule("cookie-nag", RuleAction.HIDE,
+            "^(?:Obtain a Booster Cookie from the community shop|You need the Cookie Buff|Booster Cookie expires in)",
+            compact = { "" },
+            sample = "§cYou need the Cookie Buff to use this feature!",
+            title = "Cookie reminder")
+        rule("holiday-bonus", RuleAction.OFF,
+            "^HOLIDAYS! Temporarily earn (\\d+)% more (.+?)!$",
+            compact = { "§e+${it[1]}% §7${it[2]}" },
+            sample = "§eHOLIDAYS! Temporarily earn 30% more skill AND dungeon experience!",
+            title = "Holiday bonus")
+        rule("allowance", RuleAction.COMPACT,
+            "^ALLOWANCE! You earned ([\\d,]+) coins!$",
+            compact = { "§6+${Fmt.shortNum(it[1])} coins §8· allowance" },
+            sample = "§6ALLOWANCE! §eYou earned 50,000 coins!",
+            title = "Allowance")
+    }
+
     val rules = rules(NOTIFICATIONS) {
         rule("tipped-players", RuleAction.HIDE,
             "^You tipped (\\d+) players? in (\\d+) .+!",
@@ -21,10 +52,12 @@ object Notifications {
             title = "Players tipped")
         rule("tipped-nobody", RuleAction.HIDE,
             "^You already tipped everyone that has boosters active",
+            compact = { "§7Nobody left to tip" },
             sample = "§cYou already tipped everyone that has boosters active, so there isn't anybody to be tipped right now!",
             title = "Nobody left to tip")
         rule("plasmaflux-removed", RuleAction.HIDE,
             "Your previous Plasmaflux Power Orb was removed!",
+            compact = { "§7Plasmaflux removed" },
             sample = "§cYour previous Plasmaflux Power Orb was removed!",
             title = "Plasmaflux orb removed")
         rule("bank-interest", RuleAction.HIDE,
@@ -49,6 +82,7 @@ object Notifications {
             title = "Achievement unlocked")
         rule("kernel-donation", RuleAction.HIDE,
             "Thanks for the donation! I've added a Kernel to your purse\\.",
+            compact = { "§a+1 Kernel" },
             sample = "§aThanks for the donation! I've added a Kernel to your purse.",
             title = "Kernel donation")
         rule("unclaimed-rewards", RuleAction.HIDE,

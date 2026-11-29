@@ -19,8 +19,9 @@ class WeatherTest {
             "§bWeather §8· §cHellstorm §8· §cCrimson Isle",
     )
 
-    @Test fun `compact removes intro and preserves weather and location colors`() {
-        assertEquals(Verdict.Hide, ChatRules.evaluate(intro, RuleConfig.DEFAULT))
+    @Test fun `compact announces the call and preserves weather and location colors`() {
+        assertEquals(Verdict.Replace("§bWeather §8· §7incoming…"),
+            ChatRules.evaluate(intro, RuleConfig.DEFAULT))
         for ((raw, compact) in alerts) {
             assertEquals(Verdict.Replace(compact), ChatRules.evaluate(raw, RuleConfig.DEFAULT))
         }
@@ -29,7 +30,7 @@ class WeatherTest {
     @Test fun `all modes apply to the complete weather alert`() {
         for (action in RuleAction.entries) {
             val cfg = RuleConfig.DEFAULT.copy(groupActions = mapOf(Npc.WEATHER_ALERTS.id to action))
-            for ((raw, compact) in alerts + (intro to "")) {
+            for ((raw, compact) in alerts + (intro to "§bWeather §8· §7incoming…")) {
                 val expected = when (action) {
                     RuleAction.OFF -> Verdict.Pass
                     RuleAction.HIDE -> Verdict.Hide
@@ -57,13 +58,30 @@ class WeatherTest {
             ChatRules.evaluate("[NPC] " + alerts.first().first, RuleConfig.DEFAULT))
     }
 
-    @Test fun `quest dialogue and incoming call remain untouched`() {
+    // La ligne de décroché a sa propre règle : le réglage météo ne doit pas la faire disparaître.
+    @Test fun `picking up a call is confirmed, never swallowed by the weather setting`() {
         val cfg = RuleConfig.DEFAULT.copy(groupActions = mapOf(Npc.WEATHER_ALERTS.id to RuleAction.HIDE))
-        for (raw in listOf("✆ Professor Wynd ✆", "Professor Wynd: ✆ What can I help you with today?",
+        assertEquals(Verdict.Replace("§a✆ §fProfessor Wynd §8· §7picked up"),
+            ChatRules.evaluate("§a✆ §fProfessor Wynd §a✆", cfg))
+    }
+
+    @Test fun `quest dialogue remains untouched`() {
+        val cfg = RuleConfig.DEFAULT.copy(groupActions = mapOf(Npc.WEATHER_ALERTS.id to RuleAction.HIDE))
+        for (raw in listOf("Professor Wynd: ✆ What can I help you with today?",
             "Professor Wynd: ✆ Since we're buddy-buddy now, I'll grant you access to my Weather Alert System.",
             "Someone else: ✆ Our systems have detected Rockfall on the Crystal Hollows.")) {
             assertEquals(Verdict.Pass, ChatRules.evaluate(raw, cfg))
         }
+    }
+
+    // Relevées en jeu : "in the" au lieu de "on the", et un article devant la météo.
+    @Test fun `the in-the wording and the article are handled`() {
+        assertEquals(Verdict.Replace("§bWeather §8· §7Breeze §8· §5Dwarven Mines"),
+            ChatRules.evaluate("§eProfessor Wynd: §b✆ §fOur systems have detected a §7Breeze §2in the §5Dwarven Mines§2.",
+                RuleConfig.DEFAULT))
+        assertEquals(Verdict.Replace("§bWeather §8· §7Breeze §8· §5Dwarven Mines"),
+            ChatRules.evaluate("§eProfessor Wynd: §b✆ §f... They have also detected a §7Breeze §2in the §5Dwarven Mines§2.",
+                RuleConfig.DEFAULT))
     }
 
     @Test fun `player quoting an alert stays a player message`() {

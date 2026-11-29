@@ -38,6 +38,9 @@ object Foraging {
     val HUNTING = Group("foraging-hunting", "Escaped mobs", Category.SKYBLOCK, Section.HUNTING, RuleAction.COMPACT,
         description = "Mobs lost on any zone, capsule included",
         tab = Tab.FORAGING, split = false)
+    val SIZE = Group("foraging-size", "Creature size", Category.SKYBLOCK, Section.HUNTING, RuleAction.COMPACT,
+        description = "'Lumisquid is ridiculously small!' on what you just caught",
+        tab = Tab.FORAGING)
     val BIRDFEEDER = Group("foraging-birdfeeder", "Birdfeeder", Category.SKYBLOCK, Section.SAFARI, RuleAction.COMPACT,
         description = "Birds attracted by the food you deposit",
         tab = Tab.FORAGING)
@@ -256,6 +259,7 @@ object Foraging {
         rules(SAFARI_DISABLED) {
             rule("safari-disabled", RuleAction.GREY,
                 "^This feature is disabled in the Critter Safari!",
+                compact = { "§7Disabled in the Safari" },
                 sample = "§cThis feature is disabled in the Critter Safari!")
         } +
         rules(HONEY_TREE) {
@@ -281,7 +285,14 @@ object Foraging {
             rule("caught-shards", RuleAction.COMPACT,
                 "^You caught (x[\\d,]+ .+? Shards?)!",
                 compact = { Fmt.rawSpan(it.raw, it[1]) },
-                sample = "§aYou caught §7x2 §aParched §aShards§a!")
+                sample = "§aYou caught §7x2 §aParched §aShards§a!",
+                title = "Shards caught")
+        } +
+        rules(SIZE) {
+            rule("creature-size", RuleAction.COMPACT,
+                "^(.+?) is (ridiculously small|absolutely massive)!$",
+                compact = { "${Fmt.rawSpan(it.raw, it[1])} §7${it[2]}" },
+                sample = "§bLumisquid §7is ridiculously small!")
         } +
         rules(BIRDFEEDER) {
             rule("bird-attracted", RuleAction.COMPACT,
@@ -289,8 +300,14 @@ object Foraging {
                 compact = { "${Fmt.rawSpan(it.raw, it[1])} §7attracted" },
                 sample = "§7A §aBluebird §7was attracted to the Birdfeeder!",
                 title = "Bird attracted")
+            rule("bird-picky", RuleAction.HIDE,
+                "^This particular (.+?) doesn't seem to care for this type of food",
+                compact = { "${Fmt.rawSpan(it.raw, it[1])} §7refuses this food" },
+                sample = "§7This particular §aScrappy §7doesn't seem to care for this type of food...",
+                title = "Food refused")
             rule("bird-food-full", RuleAction.GREY,
                 "^You cannot deposit any more bird food",
+                compact = { "§7Birdfeeder full" },
                 sample = "§cYou cannot deposit any more bird food. Wait for a bird to appear!",
                 title = "Birdfeeder full")
             // Tim redonne le mode d'emploi du Birdfeeder à chaque passage devant lui.

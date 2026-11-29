@@ -25,12 +25,19 @@ internal object MenuTheme {
     // Les 16 codes couleur de Minecraft n'ont ni vert forêt ni terre cuite : teintes en dur.
     private const val FORAGING = 0xFF2E7D32.toInt()   // vert foncé
     private const val MINING = 0xFF7E57C2.toInt()     // améthyste des Crystal Hollows
-    private val TAB_ACCENT = mapOf("Foraging" to FORAGING, "Mining" to MINING)
+    private const val FISHING = 0xFF2A9D9F.toInt()    // eau profonde
+    private const val COMBAT = 0xFFB3453C.toInt()     // sang séché
+    private const val ECONOMY = 0xFFB8860B.toInt()    // or terni
+    private val TAB_ACCENT = mapOf(
+        "Combat" to COMBAT, "Economy" to ECONOMY,
+        "Foraging" to FORAGING, "Mining" to MINING, "Fishing" to FISHING)
     private val SECTION_TINT = mapOf(
         "Foraging/GENERAL" to FORAGING,
         "Foraging/TORRHUS" to 0xFFC1663F.toInt(),   // canyon
         "Mining/GENERAL" to MINING,
         "Mining/CRYSTAL HOLLOWS" to 0xFF4FA3C7.toInt(),   // saphir
+        "Fishing/GENERAL" to FISHING,
+        "Fishing/LAVA FISHING" to 0xFFD1603A.toInt(),   // lave du Crimson Isle
     )
 
     /** Couleur de l'onglet actif : blurple par défaut, teinte propre pour certains contenus. */

@@ -4,6 +4,7 @@ import com.simplechat.engine.RuleAction
 import com.simplechat.rules.Category
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Refus du serveur : trop vite, en combat, mauvais outil. */
@@ -16,11 +17,13 @@ object Warnings {
         section = Section.COMBAT,
         default = RuleAction.HIDE,
         description = "Too fast, can't use in combat, tree regenerating, wrong tool",
+        tab = Tab.COMBAT,
     )
 
     val rules = rules(WARNINGS) {
         rule("commands-too-fast", RuleAction.HIDE,
             "^You are sending commands too fast! Please slow down\\.",
+            compact = { "§7Commands too fast" },
             sample = "§cYou are sending commands too fast! Please slow down.",
             title = "Commands too fast")
         rule("in-combat", RuleAction.HIDE,
@@ -33,6 +36,7 @@ object Warnings {
             title = "Slow down")
         rule("tree-regenerating", RuleAction.HIDE,
             "^You cannot damage a tree while it is regenerating!",
+            compact = { "§7Tree regenerating" },
             sample = "§cYou cannot damage a tree while it is regenerating!",
             title = "Tree regenerating")
         rule("tree-toughness", RuleAction.HIDE,
@@ -41,6 +45,7 @@ object Warnings {
             title = "Tree too tough")
         rule("axes-only", RuleAction.HIDE,
             "^Monsters around here can only take damage from Axes!",
+            compact = { "§7Axes only here" },
             sample = "§cMonsters around here can only take damage from Axes!",
             title = "Axes only")
     }

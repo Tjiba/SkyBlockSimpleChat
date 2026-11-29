@@ -50,6 +50,8 @@ object ChannelFormat {
     private val CHANNEL_HEAD = Pattern.compile("^(?:Guild|Officer|Party|G|O|P) > (.+)$")
     // MP reçu ou envoyé, sur texte nettoyé : "From [MVP+] Foo: yo".
     private val WHISPER_HEAD = Pattern.compile("^(?:From|To) (.+)$")
+    // Co-op : jamais reformaté, mais la sourdine a besoin de son auteur.
+    private val COOP_HEAD = Pattern.compile("^Co-op > (.+)$")
 
     fun format(raw: String, channel: Channel, cfg: RuleConfig): List<Seg>? = when (channel) {
         Channel.PUBLIC -> formatPublic(raw, cfg)
@@ -65,11 +67,18 @@ object ChannelFormat {
         Channel.PARTY -> channelAuthor(clean)
         Channel.GUILD, Channel.OFFICER -> guildAuthor(clean)
         Channel.WHISPER -> whisperAuthor(clean)
+        Channel.COOP -> coopAuthor(clean)
         else -> null
     }
 
     private fun whisperAuthor(clean: String): String? {
         val m = WHISPER_HEAD.matcher(clean)
+        if (!m.matches()) return null
+        return nameOf(m.group(1))
+    }
+
+    private fun coopAuthor(clean: String): String? {
+        val m = COOP_HEAD.matcher(clean)
         if (!m.matches()) return null
         return nameOf(m.group(1))
     }

@@ -57,6 +57,8 @@ processResources {
     }
 }
 
+// Sources propres a une version de MC, quand une API bouge entre deux cibles. Les dossiers
+// n'existent que si une divergence le demande : Gradle ignore un srcDir absent.
 sourceSets {
     main {
         resources { srcDirs "src/main/resources", "src/main/target-${mcTarget}/resources" }
@@ -68,6 +70,10 @@ sourceSets {
     }
 }
 
+// Java 25 (impose par Mod Menu 21 et MC 26) cote Java, 24 cote Kotlin : c'est le plus haut que
+// Kotlin 2.2 sache produire, et celui de fabric-language-kotlin. Les deux tournent sur le meme JVM
+// 25 ; l'ecart est benin mais Gradle le refuserait, d'ou la validation en warning dans
+// gradle.properties. A retirer quand FLK livrera Kotlin 2.3, qui sait viser 25.
 tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
 java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {

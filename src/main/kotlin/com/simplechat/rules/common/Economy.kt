@@ -5,20 +5,77 @@ import com.simplechat.rules.Category
 import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Gains : sacs, loot share, GEXP, coffres rares. */
 object Economy {
 
-    val SACKS = Group("sacks", "Sacks notifications", Category.SKYBLOCK, Section.DROPS, RuleAction.GREY)
+    val SACKS = Group("sacks", "Sacks notifications", Category.SKYBLOCK, Section.DROPS, RuleAction.GREY,
+        tab = Tab.ECONOMY)
     val PICKUP_STASH = Group("pickup-stash", "Pickup stash", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
-        description = "Compact stash reminders and pickups", split = false)
+        description = "Compact stash reminders and pickups", split = false, tab = Tab.ECONOMY)
     val LOOT_SHARE = Group("lootShare", "Loot share", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
-        description = "Loot earned by assisting someone", split = false)
-    val GEXP = Group("gexp", "Guild EXP earned", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT)
-    val RARE_REWARD = Group("rareReward", "Rare reward (chest)", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT)
+        description = "Loot earned by assisting someone", split = false, tab = Tab.ECONOMY)
+    val GEXP = Group("gexp", "Guild EXP earned", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
+        tab = Tab.ECONOMY)
+    val RARE_REWARD = Group("rareReward", "Rare reward (chest)", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
+        tab = Tab.ECONOMY)
+
+    val COINS = Group("coins", "Coins and purchases", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
+        description = "Coins received, items bought, and the 'Withdrawing…' progress lines",
+        tab = Tab.ECONOMY)
 
     val rules =
+        rules(COINS) {
+            rule("coins-received", RuleAction.COMPACT,
+                "^You received ([\\d,.]+) coins!$",
+                compact = { "§6+${Fmt.shortNum(it[1])} coins" },
+                sample = "§6You received 387,650.2 coins!",
+                title = "Coins received")
+            rule("coins-bought", RuleAction.COMPACT,
+                "^You bought (.+?)(?: for ([\\d,]+) Coins)?!$",
+                compact = {
+                    "§6- ${Fmt.rawSpan(it.raw, it[1])}" +
+                        if (it[2].isEmpty()) "" else " §8· §6${Fmt.shortNum(it[2])}"
+                },
+                sample = "§aYou bought §fGrand Experience Bottle §afor §64,365 Coins§a!",
+                title = "Item bought")
+            // Banque, hôtel des ventes, mort : la même famille, le solde en trop à chaque fois.
+            rule("bank-move", RuleAction.COMPACT,
+                "^You have (deposited|withdrawn) ([\\d,.]+[KMB]?) coins! You now have ([\\d,.]+[KMB]?) coins",
+                compact = {
+                    val sign = if (it[1] == "deposited") "§a+" else "§c-"
+                    "§6Bank $sign${it[2]} §8· §7${it[3]}"
+                },
+                sample = "§aYou have deposited 56.2M coins! You now have 56.2M coins in your account!",
+                title = "Bank deposit / withdrawal")
+            rule("bank-interest-away", RuleAction.COMPACT,
+                "^Since you've been away you earned ([\\d,.]+) coins as interest",
+                compact = { "§6Bank §a+${it[1]} §7interest" },
+                sample = "§6Since you've been away you earned §a0 coins §6as interest in your personal bank account!",
+                title = "Bank interest")
+            rule("coins-lost", RuleAction.COMPACT,
+                "^You died and lost ([\\d,.]+) coins!$",
+                compact = { "§c-${Fmt.shortNum(it[1])} coins §8· death" },
+                sample = "§cYou died and lost §c39,840.8 coins§c!",
+                title = "Coins lost on death")
+            rule("auction-collected", RuleAction.COMPACT,
+                "^(.+?) collected an auction for ([\\d,.]+) coins!$",
+                compact = { "§6+${Fmt.shortNum(it[2])} §7auction" },
+                sample = "§a[MVP+] LaMeteo collected an auction for 3,663,000 coins!",
+                title = "Auction collected")
+            rule("coins-purchased", RuleAction.COMPACT,
+                "^You purchased (.+?) for ([\\d,.]+) coins!$",
+                compact = { "§6- ${Fmt.rawSpan(it.raw, it[1])} §8· §6${Fmt.shortNum(it[2])}" },
+                sample = "§aYou purchased §fCake Slice of the Century §afor §61,000,000 coins§a!",
+                title = "Item purchased")
+            rule("coins-progress", RuleAction.HIDE,
+                "^(?:Withdrawing coins|Depositing coins|Putting coins in escrow|Processing purchase)",
+                compact = { "" },
+                sample = "§7Withdrawing coins...",
+                title = "Transfer in progress")
+        } +
         rules(SACKS) {
             // Les sacs se vident aussi : un retrait arrive en "-12 items", en rouge plutôt qu'en vert.
             rule("sacks", RuleAction.GREY,

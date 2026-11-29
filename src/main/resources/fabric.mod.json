@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "simplechat",
   "version": "${version}",
-  "name": "Hypixel Simple Chat",
-  "description": "Reformats Hypixel chat (lobbies + SkyBlock) into a clean, readable version — nothing lost. Commands: /hsc (or /gz, /hypixelsimplechat), /hsc update",
+  "name": "Skyblock Simple Chat",
+  "description": "Reformats Hypixel chat (lobbies + SkyBlock) into a clean, readable version — nothing lost. Commands: /ssc (or /skyblocksimplechat, /hsc), /ssc update",
   "authors": ["Tjiba"],
   "license": "LGPL-3.0-or-later",
   "icon": "assets/simplechat/icon.png",
@@ -23,7 +23,7 @@
     "fabric-language-kotlin": "*"
   },
   "contact": {
-    "website": "https://modrinth.com/mod/hypixel-simple-chat",
+    "website": "https://modrinth.com/mod/skyblocksimplechat",
     "sources": "https://github.com/Tjiba/HypixelSimpleChat",
     "issues": "https://github.com/Tjiba/HypixelSimpleChat/issues"
   }

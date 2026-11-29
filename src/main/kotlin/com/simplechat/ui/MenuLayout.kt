@@ -17,12 +17,16 @@ object MenuLayout {
     // par endroit où on peut en poser — sections de l'onglet General, onglets, catégories sans
     // section — pour qu'une clé désigne toujours la même chose.
     private val GENERAL_EXTRAS: Map<Section, List<String>> = mapOf(
-        Section.GENERAL to listOf("enabled", "customPatterns"),
+        Section.GENERAL to listOf("enabled"),
         Section.WORLD to listOf("hoppity"),
-        Section.ECONOMY to listOf("bazaarItemsColor", "bazaarSalesColor"),
     )
-    private val TAB_EXTRAS: Map<Tab, List<String>> = mapOf(
-        Tab.DUNGEONS to listOf("soloClass"),
+    // Dans un onglet aussi, un extra appartient à une section : sans ça les couleurs du Bazaar
+    // atterrissent en tête de la première section venue plutôt que sous ECONOMY.
+    private val TAB_EXTRAS: Map<Tab, Map<Section, List<String>>> = mapOf(
+        Tab.DUNGEONS to mapOf(Section.DUNGEONS to listOf("soloClass")),
+        Tab.ECONOMY to mapOf(
+            Section.DROPS to listOf("rareDropStyle", "rareDropMagicFind"),
+            Section.ECONOMY to listOf("bazaarItemsColor", "bazaarSalesColor")),
     )
     private val CATEGORY_EXTRAS: Map<Category, List<String>> = mapOf(
         Category.LOBBY to listOf("enabled"),
@@ -53,6 +57,27 @@ object MenuLayout {
     val titles: Map<String, Pair<String, String>> =
         Registry.groups.associate { it.id to (it.title to it.description) }
 
+    /**
+     * Découpe [tabs] en lignes qui tiennent dans [width]. La largeur d'un onglet est fournie par
+     * l'appelant : le calcul reste pur, la police ne vit que dans le rendu. Un onglet plus large
+     * que [width] part seul sur sa ligne plutôt que de bloquer le découpage.
+     */
+    fun tabRows(tabs: List<String>, width: Int, gap: Int, tabWidth: (String) -> Int): List<List<String>> {
+        val rows = ArrayList<List<String>>()
+        var row = ArrayList<String>()
+        var x = 0
+        for (tab in tabs) {
+            val w = tabWidth(tab)
+            if (row.isNotEmpty() && x + w > width) {
+                rows.add(row); row = ArrayList(); x = 0
+            }
+            row.add(tab)
+            x += w + gap
+        }
+        if (row.isNotEmpty()) rows.add(row)
+        return rows
+    }
+
     private fun build(): Map<String?, LinkedHashMap<String, LinkedHashMap<String, List<String>>>> {
         val skyblock = Registry.groups.filter { it.category == Category.SKYBLOCK }
 
@@ -73,9 +98,9 @@ object MenuLayout {
             val bySection = groups.groupBy { it.section }
             val page = LinkedHashMap<String, List<String>>()
             val sections = Section.entries.filter { it in bySection }
-            if (sections.size == 1) page[""] = extras + groups.flatMap { withPhrases(it) }
-            else sections.forEachIndexed { i, section ->
-                page[section.title] = (if (i == 0) extras else emptyList()) +
+            if (sections.size == 1) page[""] = extras.values.flatten() + groups.flatMap { withPhrases(it) }
+            else for (section in sections) {
+                page[section.title] = extras[section].orEmpty() +
                     bySection.getValue(section).flatMap { withPhrases(it) }
             }
             tabs[tab.title] = page

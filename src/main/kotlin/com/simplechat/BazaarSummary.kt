@@ -25,6 +25,8 @@ object BazaarSummary {
     /** Au-delà, le survol déborderait de l'écran : le reste est compté sur une dernière ligne. */
     private const val MAX_HOVER = 20
 
+    private val CODE = Regex(LegacyText.CODE)
+
     /** Id du premier réglage de couleur : le lot n'a pas de règle, c'est lui qui porte son aperçu. */
     const val SETTING = "bazaarItemsColor"
 
@@ -126,7 +128,7 @@ object BazaarSummary {
         val full = "$head ${hex(cfg.bazaarItemsColor)}${group(count)} item${plural(count)} " +
             "§8· ${hex(cfg.bazaarSalesColor)}$orders $kind${plural(orders.toLong())} " +
             "§7· ${sign(sell)}${Fmt.shortNum(items.values.sumOf { it.coins }.toString())}"
-        return if (grey) "§8" + full.replace(Regex(LegacyText.CODE), "") else full
+        return if (grey) "§8" + full.replace(CODE, "") else full
     }
 
     private fun hex(rgb: Int) = "§#%06X".format(rgb and 0xFFFFFF)

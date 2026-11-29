@@ -1,6 +1,77 @@
 # Changelog
 
-All notable changes to Hypixel Simple Chat.
+All notable changes to Skyblock Simple Chat.
+
+## [1.12] - 2026-11-29
+
+### Changed
+- Renamed to **Skyblock Simple Chat**. The command is `/ssc`, with `/skyblocksimplechat` and the old `/hsc` as aliases; `/gz` is gone. The jar is now `SkyblockSimpleChat-<version>.jar` and the mod icon is the one used on Modrinth. The mod id stays `simplechat`, so existing settings are kept. Modrinth links follow the renamed project at `skyblocksimplechat`. The footer keeps the version alone: the GitHub link is gone, and so is its unused icon.
+
+### Added
+- Hovering a setting lights up the lines it produces in the preview, so a page of forty rules stays readable: each preview line remembers which setting made it. The preview scrolls to them when they sit outside the visible part.
+- Six families that went through untouched now have rules, found by re-reading the chat logs with numbers normalised: teleport pads (`→ White Teleport Pad`), hearts taken and self-heal, slayer spawns / maxed levels / failed quests, shards and creature size, equipment loadouts, and the mining compactor.
+- Coins and purchases get their own setting under Economy: coins received, items bought, bank deposits and withdrawals, interest, auctions collected, coins lost on death, and the `Withdrawing…` progress lines.
+- The 31 longest messages whose COMPACT did nothing now have a short version: potion effects paused, command cooldown, Redstone Pigmen, inventory full, dungeon key and room restrictions, guard shouts, bone plating, and the rest. 51 rules still have none, all of them already too short to shorten.
+- Lobby booster and cookie reminders, holiday and allowance bonuses, the RNG meter, and the `[To PARTY chat] or [To ALL chat]` button rows.
+- Combat and Economy get their own pages in the SkyBlock settings. `General` was holding 24 of the 58 groups and 99 of the rules; it is down to 7 groups and 22 rules, and each page now covers one subject.
+- A collapsed group row says how many settings it hides, so `Dungeons` no longer reads as a single setting when it holds 25.
+- Fishing tab in the SkyBlock settings: trophy catches (`TROPHY FISH!` / `TROPHY FROG!`, species and tier kept), `GOOD CATCH!`, double hooks, hotspots fading, and the five steps of a Golden Fish fight in the Crimson Isle lava, each with its own setting.
+- The Exploding Frog block (bar, `LILY-SPLOSION!`, `REWARDS`, its items and the fishing XP) is merged into one line.
+- `/ssc trophy` reports the trophies caught this session, one line per species with its tiers; `/ssc trophy reset` clears them.
+
+### Fixed
+- Weather alerts missed the wording Hypixel actually uses in the Dwarven Mines: `in the` instead of `on the`, and an article before the weather. Both are handled, and the article no longer ends up in the weather name.
+- Picking up an Abiphone call said nothing. The `✆ Professor Wynd ✆` line now reads as a confirmation, and it has its own setting instead of depending on the weather one.
+- Hiding the weather introduction left a gap with nothing on screen between the pickup and the forecast. It now shows `Weather · incoming…` while the call is in progress.
+- Four settings showed an empty preview: the two rare drop options, the second Bazaar color, the solo class compact and the Hoppity merge. A display option that is not a rule has no sample of its own, so it borrows the line it dresses. A test now fails if any menu setting previews nothing.
+- The rare drop rule read the Magic Find as `(+130 Magic Find)`, the shape the chat logs showed. In game Hypixel writes `(+152✯ Magic Find)` with a glyph from its own font, so the Magic Find was never recognised and its closing bracket was swallowed into the item name. Both shapes are handled now, and an item carrying its own bracket is left untouched rather than cut in the wrong place.
+- Rare drops split per tier: `Rare drop`, `Very rare drop` and `Crazy rare drop` each get their own setting, so the ordinary ones can be hidden while the rare ones stay.
+- `Rare drop · line` sets the head of a compacted drop (FULL keeps `RARE DROP!`, SHORT writes one `+` per tier, ITEM writes nothing) and `Rare drop · Magic Find` sets the tail (OFF, STAR `(+152✯)`, TEXT `(+152 Magic Find)`). Both only apply when the rule's action is COMPACT. They are named apart from the rule itself, and no value name is shared between the two.
+- Rare drops were barely covered: the rule only matched two hardcoded items, so `RARE DROP! Enchanted Rotten Flesh (+130 Magic Find)` and every other drop went through untouched. It now covers `RARE`, `VERY RARE` and `CRAZY RARE`, the parenthesised and the `You dropped Nx` wordings, keeps the item's rarity color and drops the `(+N Magic Find)` tail. Its setting is `rare-drop`, defaulting to COMPACT; the old `rare-drop-notice` key is gone.
+- Two options go with it, under SkyBlock > Economy > DROPS. `Rare drop line`: SHORT (default) replaces the shout with one `+` per tier, the same marker the mod already uses for dungeon and fishing pickups; FULL keeps `RARE DROP!`; ITEM leaves the item alone. `Show Magic Find` keeps the `(+N MF)` and is on by default.
+- Muting a player now also hides their Co-op chat. `Co-op > ...` had no author parsing, so the mute never applied there.
+- `Ctrl+F` no longer throws away the message being typed: the draft goes back in the input when you leave the search.
+- `Max chat history` is held to the 100-2048 range it advertises, instead of taking any number typed into the menu.
+- A clickable rank at the head of a message (`[MVP+]`) is no longer re-attached as a button to the compact line.
+- `[GUARD]` speakers (Goblin guards) count as system lines, so they follow their cleanup setting instead of player formatting.
+- Compact solo class stats follows the SkyBlock `Enable` switch.
+- Only the Abiphone's own `[PICK UP]` escapes a `HIDE` setting; a clickable name or notification no longer cancels it.
+
+- The Modrinth links in the README and in the mod metadata pointed at a slug that 404s; they now match the one the update checker uses.
+- A category's sidebar label was also its key in the config file, so renaming a label would have wiped everyone's settings for it. The two are separate now.
+- The Fishing tab's section headers were grey; they get their own tints, like Foraging and Mining.
+- The row of tabs inside a settings page ran past the panel once a fifth tab was added. Tabs are tighter and wrap onto another row rather than overflowing, and the list below starts under whatever height they take.
+
+### Changed
+- Chat processing stops recompiling its regexes on every message, and the cleaned text of a line is kept on the line itself: the tab filter and `Ctrl+F` re-read the whole history on each keystroke.
+- `Custom hidden messages` is gone. Its entries were already being migrated into Custom Rules, which does the same thing per channel and with highlighting.
+
+## [1.11] - 2026-11-14
+
+Covers the 1.9.7 and 1.9.9 work, which never got its own entry.
+
+### Added
+- Chat tabs above the input: `All` / `Local` / `Party` / `Guild`. They route what you send, or filter the view, and carry unread counters on Party and Guild.
+- `Ctrl+F` live search over the chat history, with a match count.
+- Custom Rules: your own rules that highlight or hide a message on a text match, scoped to a channel, with color, bold, italic and underline.
+- Mute a player: `/hsc mute`, `/hsc unmute`, applied everywhere including bridge relays and whispers.
+- Highlight your own name in chat.
+- One line per Bazaar batch, item detail on hover, with its own colors for the item and order counts.
+- Mining: chest summaries and a Mining tab in the SkyBlock settings.
+- Safari captures, Birdfeeder, weather alerts, reward summaries.
+- Tree gift session totals, with `/hsc treegift` and `/hsc treegift reset`.
+- Compact color theme: recolor the white words of compact lines.
+
+### Changed
+- Repeats are grouped across the whole history, not only against the line just above.
+- Autopet folds to one line; SkyBlock XP keeps its indent inside Hypixel's blocks.
+- Right-click copy strips the color codes.
+- Settings are written to disk as soon as they change.
+- Extended history composes with Skysoft instead of fighting it for the same constant.
+
+### Fixed
+- Decoration bars no longer collapse into a `(xN)`, which tore the frame off Hypixel's announcement blocks.
+- Messages outside the selected tab were kept out of the history for good; they are only hidden from the view now.
 
 ## [1.2.0] - 2026-08-13
 

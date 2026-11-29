@@ -4,7 +4,7 @@ import com.simplechat.engine.Verdict
 import com.simplechat.rules.Registry
 
 /**
- * Journal des décisions du mod, activé par `/hsc debug`. Répond à « pourquoi je ne vois plus
+ * Journal des décisions du mod, activé par `/ssc debug`. Répond à « pourquoi je ne vois plus
  * cette ligne » : verdict, règle responsable, et repli en (xN) le cas échéant.
  * Les `§` sortent en `&` pour être copiables depuis le log.
  */

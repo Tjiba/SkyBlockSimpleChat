@@ -11,7 +11,7 @@ package com.simplechat.engine
 object Collapse {
 
     /** Autant de clés que l'historique peut tenir de lignes (limite haute de Max chat history). */
-    private const val MAX_KEYS = 2048
+    private const val MAX_KEYS = com.simplechat.config.Settings.MAX_HISTORY
 
     /** Barre de décoration : Hypixel encadre chaque pavé d'annonce de la même. La replier
      *  arracherait le cadre du pavé pour un "(x2)" qui n'apprend rien — et ces annonces sont rares. */

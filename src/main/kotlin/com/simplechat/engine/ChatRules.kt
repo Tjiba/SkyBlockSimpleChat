@@ -9,10 +9,12 @@ import java.util.regex.Pattern
 object ChatRules {
 
     private val COLOR_CODE = Pattern.compile(LegacyText.CODE)
+    private val SPACES = Pattern.compile("\\s+")
+    private val NUMBERS = Pattern.compile("\\d[\\d,.]*")
 
     /** Retire les codes couleur/format et compacte les espaces. */
     fun clean(raw: String): String =
-        COLOR_CODE.matcher(raw).replaceAll("").replace(Regex("\\s+"), " ").trim()
+        SPACES.matcher(COLOR_CODE.matcher(raw).replaceAll("")).replaceAll(" ").trim()
 
     // Avertissement anti-phishing greffé par Hypixel aux messages contenant "discord" (suffixe inline).
     private val DISCORD_WARNING = Pattern.compile(
@@ -25,12 +27,13 @@ object ChatRules {
 
     /** Clé de collapse « intelligente » : normalise les nombres pour fusionner
      *  "hit 3 for 2,200 damage" et "hit 4 for 999 damage" en une seule ligne comptée. */
-    fun collapseKey(clean: String): String = clean.replace(Regex("\\d[\\d,.]*"), "#")
+    fun collapseKey(clean: String): String = NUMBERS.matcher(clean).replaceAll("#")
 
     // Jamais touché : MP + co-op.
     private val HARD_PASS = Pattern.compile("^(Co-op) > .*|^(From|To) .+", Pattern.DOTALL)
 
     // Détection de canal sur texte nettoyé.
+    private val CH_COOP = Pattern.compile("^Co-op > .+")
     private val CH_GUILD = Pattern.compile("^(Guild|G) > .+")
     private val CH_OFFICER = Pattern.compile("^(Officer|O) > .+")
     private val CH_PARTY = Pattern.compile("^(Party|P) > .+")
@@ -53,9 +56,10 @@ object ChatRules {
 
     // Message joueur public : (préfixe niveau/emblèmes optionnels) rank/nom puis ": ".
     // [NPC] est un dialogue SYSTEM, pas un rank -> exclu via lookahead.
-    private val CH_PUBLIC = Pattern.compile("^(?!\\[NPC] )(?!\\[BOSS] )(?!\\[STATUE] )(?:\\[\\d{1,4}] )?$PUBLIC_EMBLEMS(?:\\[[A-Za-z+]+] )?[\\w]+: .+")
+    private val CH_PUBLIC = Pattern.compile("^(?!\\[NPC] )(?!\\[BOSS] )(?!\\[STATUE] )(?!\\[GUARD] )(?:\\[\\d{1,4}] )?$PUBLIC_EMBLEMS(?:\\[[A-Za-z+]+] )?[\\w]+: .+")
 
     fun classify(clean: String): Channel = when {
+        CH_COOP.matcher(clean).find() -> Channel.COOP
         CH_GUILD.matcher(clean).find() -> Channel.GUILD
         CH_OFFICER.matcher(clean).find() -> Channel.OFFICER
         CH_PARTY.matcher(clean).find() -> Channel.PARTY
@@ -68,14 +72,14 @@ object ChatRules {
         if (!cfg.masterEnabled) return Verdict.Pass
         val clean = clean(raw)
         if (clean.isEmpty()) return Verdict.Pass
-        // Les MP ne sont jamais touchés, sauf sourdine : elle couvre les deux sens.
+        val ch = classify(clean)
+        // MP et co-op ne sont jamais touchés, sauf sourdine : elle couvre les deux sens.
         if (HARD_PASS.matcher(clean).matches())
-            return if (Mute.matches(clean, Channel.WHISPER, cfg)) Verdict.Hide else Verdict.Pass
+            return if (Mute.matches(clean, ch, cfg)) Verdict.Hide else Verdict.Pass
 
-        when (classify(clean)) {
-            Channel.WHISPER -> return Verdict.Pass
+        when (ch) {
+            Channel.WHISPER, Channel.COOP -> return Verdict.Pass
             Channel.GUILD, Channel.OFFICER, Channel.PARTY, Channel.PUBLIC -> {
-                val ch = classify(clean)
                 // Avant le mode : un joueur en sourdine reste masqué même en affichage vanilla.
                 if (Mute.matches(clean, ch, cfg)) return Verdict.Hide
                 val style = when (ch) {
@@ -94,8 +98,6 @@ object ChatRules {
         CompactRules.compact(clean, cfg)?.let { return it }
         // Une règle du registre qui matche décide seule (OFF = laisser tel quel, sans repli).
         Registry.match(clean, raw, cfg)?.let { return it }
-        // Patterns saisis par le joueur (toujours masqués).
-        if (CustomHide.matches(raw, cfg)) return Verdict.Hide
         return Verdict.Pass
     }
 

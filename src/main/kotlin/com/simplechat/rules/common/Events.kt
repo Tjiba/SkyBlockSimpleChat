@@ -35,6 +35,7 @@ object Events {
             title = "Teleport pad warp")
         rule("teleport-pad-unset", RuleAction.HIDE,
             "This Teleport Pad does not have a destination set!",
+            compact = { "§7Pad without destination" },
             sample = "§cThis Teleport Pad does not have a destination set!",
             title = "Teleport pad without destination")
         rule("fire-sale", RuleAction.HIDE,
@@ -46,7 +47,8 @@ object Events {
             sample = "§dFire Sales for Gems are starting soon!",
             title = "Fire sale starting soon")
         rule("hoppity-appeared", RuleAction.HIDE,
-            "HOPPITY'S HUNT .+ has appeared!",
+            "HOPPITY'S HUNT (?:An? )?(.+?) has appeared!",
+            compact = { "§d${Fmt.rawSpan(it.raw, it[1])} §7appeared" },
             sample = "§dHOPPITY'S HUNT §fA Chocolate Rabbit has appeared!",
             title = "Hoppity rabbit appeared")
         // Avec ou sans « near … » (Hitman Egg, etc.).
@@ -62,6 +64,7 @@ object Events {
             title = "Dragon sacrifice")
         rule("rabbit-barn", RuleAction.HIDE,
             "Your Rabbit Barn capacity has been increased",
+            compact = { "§aRabbit Barn §7capacity up" },
             sample = "§7Your §r§aRabbit Barn §r§7capacity has been increased to 5!",
             title = "Rabbit Barn upgraded")
         rule("limited-time-offer", RuleAction.HIDE,

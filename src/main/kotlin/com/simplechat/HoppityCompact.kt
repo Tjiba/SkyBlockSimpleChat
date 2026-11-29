@@ -17,6 +17,9 @@ object HoppityCompact {
     private val NEW = Pattern.compile("^NEW RABBIT!(?: .*)?$", Pattern.CASE_INSENSITIVE)
     private val DUP = Pattern.compile("^DUPLICATE RABBIT!(?: .*)?$", Pattern.CASE_INSENSITIVE)
 
+    /** Id du réglage dans le menu ; la fusion vit hors du registre, comme celle du Bazaar. */
+    const val SETTING = "hoppity"
+
     private var pending: String? = null
 
     /** Verdict Hoppity, ou null si non concerné / désactivé. `clean` = texte décoloré. */
@@ -39,6 +42,10 @@ object HoppityCompact {
         if (clean.isNotEmpty()) reset()
         return null
     }
+
+    /** Ce que la fusion produit, pour l'aperçu du menu. L'état en cours n'est pas touché :
+     *  une fusion commencée en jeu ne doit pas sauter parce qu'on a ouvert les réglages. */
+    fun preview(): String = "§dNew rabbit §7- §fChocolate Rabbit §7(rare)"
 
     fun reset() { pending = null }
 }

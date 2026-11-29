@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="src/main/resources/assets/simplechat/icon.png" width="128" alt="Hypixel Simple Chat icon">
+<img src="src/main/resources/assets/simplechat/icon.png" width="128" alt="Skyblock Simple Chat icon">
 
-# Hypixel Simple Chat
+# Skyblock Simple Chat
 
 **Client-side Fabric mod that reformats Hypixel chat (lobbies + SkyBlock) so it stays readable.**
 
@@ -11,7 +11,7 @@
 [![Language](https://img.shields.io/badge/Kotlin-2.2-purple)](https://kotlinlang.org/)
 [![License](https://img.shields.io/badge/License-LGPL--3.0-blue)](LICENSE)
 
-[Modrinth](https://modrinth.com/mod/hypixel-simple-chat) · [Discord](https://discord.gg/AbyVvwqmUF)
+[Modrinth](https://modrinth.com/mod/skyblocksimplechat) · [Discord](https://discord.gg/AbyVvwqmUF)
 
 </div>
 
@@ -28,26 +28,30 @@ Master switch off = chat 100% untouched.
 | Feature | What it does |
 |---|---|
 | **Compact the spam** | Damage, combos, sacks, boss, rewards… shrunk to one-liners. |
+| **Settings by subject** | Combat, Economy, Dungeons, Foraging, Mining and Fishing each get their own page. |
 | **You choose, per message** | `OFF` · `GREY` · `COMPACT` · `HIDE` for every message type. |
 | **Cleaner channels** | Guild, Party & Public with your own colors, ranks and prefixes. |
 | **Guild Discord bridge** | Tidies Discord messages relayed into guild chat. |
 | **Auto-collapse** | Repeated lines fold into one with a `(xN)` counter. |
-| **Chat tabs** | All / Party / Guild above the input. Route your messages, or filter the view. |
+| **Chat tabs** | All / Local / Party / Guild above the input. Route your messages, or filter the view. |
 | **Ctrl+F search** | Live-filter your chat history right from the chat input. |
 | **Right-click to copy** | Right-click any chat line to copy it. |
 | **Extended history** | Keep up to 2048 messages instead of vanilla's 100. |
 | **Live preview** | Watch your chat change as you tweak the settings. |
 | **Timestamps** | Optional `[HH:MM]` on every line. |
-| **Mute a player** | Hide someone's messages everywhere: public, party, guild, bridge relays and whispers. |
+| **Mute a player** | Hide someone's messages everywhere: public, party, guild, co-op, bridge relays and whispers. |
+| **Your own rules** | Highlight or hide any message on a text match, per channel, with your own color and style. |
 
 ## Commands
 
 | Command | Action |
 |---|---|
-| `/hsc` | Open the settings screen |
-| `/hsc update` | Check for a newer version |
-| `/hsc mute <name>` | Hide everything a player says (`/hsc mute` lists them) |
-| `/hsc unmute <name>` | Let them through again |
+| `/ssc` | Open the settings screen |
+| `/ssc update` | Check for a newer version |
+| `/ssc mute <name>` | Hide everything a player says (`/ssc mute` lists them) |
+| `/ssc unmute <name>` | Let them through again |
+| `/ssc trophy` | Trophies caught this session (`/ssc trophy reset` clears them) |
+| `/ssc treegift` | Tree gift totals this session (`/ssc treegift reset` clears them) |
 
 Settings are also reachable through **Mod Menu**, and there's a **Discord** button right in the menu.
 

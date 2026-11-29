@@ -8,7 +8,8 @@ import java.util.regex.Pattern
  * Cumule les récompenses des Tree Gifts de la session, un total par arbre — un petit Fig ne rapporte
  * pas les mêmes quantités qu'un grand Mangrove. Les quantités ne sont écrites nulle part dans le
  * message : elles vivent dans le survol d'Hypixel. Le mixin le passe ici avant de le recoller sur la
- * ligne compacte, et récupère le récap à y ajouter. État côté client, remis à zéro au lancement.
+ * ligne compacte, et récupère le récap à y ajouter. État côté client, remis à zéro au lancement,
+ * à la déconnexion et par `/ssc treegift reset`.
  */
 object TreeGiftTotals {
 
@@ -53,7 +54,7 @@ object TreeGiftTotals {
         return header(t) + t.gains.values.joinToString("") { "\n${line(it)}" }
     }
 
-    /** Récap de `/hsc treegift` : un en-tête par arbre, puis ses gains. */
+    /** Récap de `/ssc treegift` : un en-tête par arbre, puis ses gains. */
     fun report(): List<String> {
         if (trees.isEmpty()) return listOf("§7No Tree Gift counted this session.")
         val out = ArrayList<String>()

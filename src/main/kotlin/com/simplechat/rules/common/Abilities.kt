@@ -5,13 +5,15 @@ import com.simplechat.rules.Category
 import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Cooldowns, mana, capacités prêtes, refus de spam du serveur. */
 object Abilities {
 
     val ABILITIES = Group("abilities", "Abilities / cooldowns", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
-        description = "Cooldown, not enough mana, ability ready, class milestones, autopet, potion effects, slow down")
+        description = "Cooldown, not enough mana, ability ready, class milestones, autopet, potion effects, slow down",
+        tab = Tab.COMBAT)
 
     val rules = rules(ABILITIES) {
         rule("cooldown-seconds", RuleAction.HIDE,
@@ -61,6 +63,7 @@ object Abilities {
             title = "Creeper Veil on/off")
         rule("command-cooldown", RuleAction.HIDE,
             "Command Failed: This command is on cooldown! Try again in about a second!",
+            compact = { "§7Command on cooldown" },
             sample = "§cCommand Failed: This command is on cooldown! Try again in about a second!",
             title = "Command on cooldown")
         rule("menu-disabled", RuleAction.HIDE,
@@ -73,6 +76,7 @@ object Abilities {
             title = "Doing that too fast")
         rule("spirit-bow", RuleAction.HIDE,
             "The Spirit Bow disintegrates as you fire off the shot!",
+            compact = { "§7Spirit Bow spent" },
             sample = "§7The Spirit Bow disintegrates as you fire off the shot!",
             title = "Spirit Bow disintegrates")
         rule("giga-lightning", RuleAction.HIDE,
@@ -81,6 +85,7 @@ object Abilities {
             title = "Giga Lightning")
         rule("auto-recombobulator", RuleAction.HIDE,
             "Your Auto Recombobulator recombobulated",
+            compact = { "§dAuto Recombobulator §7used" },
             sample = "§dYour Auto Recombobulator recombobulated an item!",
             title = "Auto Recombobulator")
         rule("autopet-rules", RuleAction.HIDE,
@@ -93,6 +98,7 @@ object Abilities {
             title = "Item refused by Potion Bag")
         rule("potion-effects-paused", RuleAction.HIDE,
             "(?:Your active Potion Effects have been paused|You are not allowed to use Potion Effects while in Dungeon).+restored when you leave Dungeons?!",
+            compact = { "§7Potions paused §8· dungeon" },
             sample = "§cYour active Potion Effects have been paused and will be restored when you leave Dungeons!",
             title = "Potion effects paused in dungeons")
     }

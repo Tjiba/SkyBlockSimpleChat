@@ -6,20 +6,30 @@ import com.simplechat.rules.Category
 import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.rules
 
 /** Lignes de boss et chiffres de dégâts, valables sur toutes les îles. */
 object Combat {
 
     val BOSS = Group("boss", "Boss messages", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
-        description = "[BOSS] / [STATUE] dialog, '… has spawned!', 'ARACHNE DOWN!' shouts")
-    val DAMAGE = Group("damageSpam", "Damage numbers", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY)
-    val KILL_COMBO = Group("killCombo", "Kill combo", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY)
-    val MOB_ABILITY = Group("mobAbility", "Mob abilities", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY)
+        description = "[BOSS] / [STATUE] dialog, '… has spawned!', 'ARACHNE DOWN!' shouts",
+        tab = Tab.COMBAT)
+    val DAMAGE = Group("damageSpam", "Damage numbers", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY,
+        tab = Tab.COMBAT)
+    val KILL_COMBO = Group("killCombo", "Kill combo", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY,
+        tab = Tab.COMBAT)
+    val MOB_ABILITY = Group("mobAbility", "Mob abilities", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY,
+        tab = Tab.COMBAT)
     val PLAYER_DEATH = Group("playerDeath", "Player deaths", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY,
-        description = "'☠ Player was killed by …' — other players only, yours stays")
+        description = "'☠ Player was killed by …' — other players only, yours stays",
+        tab = Tab.COMBAT)
     val COMBAT_HEAL = Group("combat", "Combat / heal", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
-        description = "Damage taken, healing, buffs, tethers, orbs")
+        description = "Damage taken, healing, buffs, tethers, orbs",
+        tab = Tab.COMBAT)
+
+    private val BOSS_TAG = Regex("\\[(?:BOSS|STATUE)]\\s*")
+    private val SPACES = Regex("\\s+")
 
     val rules =
         rules(BOSS) {
@@ -27,7 +37,7 @@ object Combat {
             // Les boss d'étage des Catacombes ont leur propre réglage, côté Dungeons.
             rule("boss", RuleAction.HIDE,
                 "^\\[(?:BOSS|STATUE)] |^(?:${ChatRules.WORLD_BOSSES}): |^ *[A-Z][A-Z ]+ DOWN!| has spawned!$",
-                compact = { it.raw.replaceFirst(Regex("\\[(?:BOSS|STATUE)]\\s*"), "") },
+                compact = { it.raw.replaceFirst(BOSS_TAG, "") },
                 sample = "§c[BOSS] Arachne§r§f: You dare disturb me?")
         } +
         rules(DAMAGE) {
@@ -40,7 +50,7 @@ object Combat {
             rule("kill-combo", RuleAction.GREY,
                 "^\\+(\\d+) Kill Combo (.*)$",
                 compact = {
-                    "§6+${it[1]} Combo §7" + it[2].replace("✯", "").replace(Regex("\\s+"), " ").trim()
+                    "§6+${it[1]} Combo §7" + it[2].replace("✯", "").replace(SPACES, " ").trim()
                 },
                 sample = "+5 Kill Combo §6+3% §b✯ Magic Find")
         } +
@@ -86,6 +96,22 @@ object Combat {
                 compact = { "§c-${Fmt.shortNum(it[2])} §7(${Fmt.src(it[1])})" },
                 sample = "§cGoldor's TNT Trap hit you for 1,200 true damage",
                 title = "Damage taken")
+            // "Took 6❤ (ICED) from Twinclaws!" : le coeur distingue ces lignes du "Took N coins".
+            rule("combat-took-hearts", RuleAction.HIDE,
+                "^Took ([\\d,.]+)❤ (?:\\((.+?)\\) )?from (.+?)!",
+                compact = { "§c-${it[1]}❤ §7(${it[3]})" + if (it[2].isEmpty()) "" else " §8${it[2].lowercase()}" },
+                sample = "§cTook 6❤ (ICED) from §cTwinclaws§c!",
+                title = "Hearts taken")
+            rule("combat-self-heal", RuleAction.HIDE,
+                "^You healed yourself for ([\\d,.]+) health!",
+                compact = { "§a+${Fmt.shortNum(it[1])}❤" },
+                sample = "§aYou healed yourself for 500 health!",
+                title = "Self heal")
+            rule("combat-invulnerable", RuleAction.HIDE,
+                "^You need to kill the (.+?)(?:'s)? hatchlings before it can be damaged again!",
+                compact = { "§c${it[1]} §7immune §8· kill the hatchlings" },
+                sample = "§cYou need to kill the Broodfather's hatchlings before it can be damaged again!",
+                title = "Boss immune")
             rule("combat-explosion", RuleAction.HIDE,
                 "^A (.+) exploded, hitting you for ([\\d,.]+) damage",
                 compact = { "§c-${Fmt.shortNum(it[2])} §7(${it[1]})" },
@@ -132,6 +158,7 @@ object Combat {
                 title = "Healing buff")
             rule("combat-bone-plating", RuleAction.HIDE,
                 "Your bone plating reduced the damage you took by .+!",
+                compact = { "§aBone plating §7absorbed" },
                 sample = "§aYour bone plating reduced the damage you took by 20%!",
                 title = "Bone plating")
             rule("combat-mute", RuleAction.HIDE,

@@ -16,6 +16,10 @@ class ClassifyTest {
         assertEquals(Channel.PARTY, ChatRules.classify("Party > [MVP+] Foo: go"))
         assertEquals(Channel.PARTY, ChatRules.classify("P > Foo: go"))
     }
+    @Test fun `coop channel`() {
+        assertEquals(Channel.COOP, ChatRules.classify("Co-op > [MVP+] Foo: hey"))
+        assertEquals(Channel.COOP, ChatRules.classify("Co-op > Foo: hey"))
+    }
     @Test fun `whisper channel`() {
         assertEquals(Channel.WHISPER, ChatRules.classify("From [MVP+] Foo: yo"))
         assertEquals(Channel.WHISPER, ChatRules.classify("To [MVP+] Foo: yo"))
@@ -35,7 +39,7 @@ class ClassifyTest {
                 assertEquals(Channel.PUBLIC, ChatRules.classify("${prefix}${rank}Shingblad: again"))
             }
         }
-        for (prefix in listOf("[NPC] ", "[BOSS] ", "[STATUE] ")) {
+        for (prefix in listOf("[NPC] ", "[BOSS] ", "[STATUE] ", "[GUARD] ")) {
             assertEquals(Channel.SYSTEM, ChatRules.classify("${prefix}Shingblad: again"))
         }
     }

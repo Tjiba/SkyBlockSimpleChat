@@ -5,8 +5,10 @@ import com.simplechat.engine.ChatRules
 import com.simplechat.engine.RuleAction
 import com.simplechat.engine.Verdict
 import com.simplechat.rules.Category
+import com.simplechat.rules.Fmt
 import com.simplechat.rules.Group
 import com.simplechat.rules.Section
+import com.simplechat.rules.Tab
 import com.simplechat.rules.Registry
 import com.simplechat.rules.Rule
 import com.simplechat.rules.rules
@@ -21,6 +23,7 @@ object Slayer {
         section = Section.COMBAT,
         default = RuleAction.HIDE,
         description = "Quest started/complete, slay lines",
+        tab = Tab.COMBAT,
     )
 
     val rules = rules(SLAYER) {
@@ -34,6 +37,26 @@ object Slayer {
             compact = { "§5Slayer ${mark()}§a✔ §fcomplete" },
             sample = "  §5§lSLAYER QUEST COMPLETE!",
             title = "Quest complete")
+        rule("slayer-spawn", RuleAction.COMPACT,
+            "^SLAYER (BOSS|MINIBOSS)! The (.+?) spawned!",
+            compact = { "§5${if (it[1] == "BOSS") "Boss" else "Miniboss"} §8· ${Fmt.rawSpan(it.raw, it[2], "§c")}" },
+            sample = "§5§lSLAYER BOSS! §r§cThe Atoned Horror §espawned!",
+            title = "Boss spawned")
+        rule("slayer-maxed", RuleAction.COMPACT,
+            "^(\\w+) Slayer LVL (\\d+) [-–—] LVL MAXED OUT!",
+            compact = { "§5${it[1]} Slayer §8· §aLVL ${it[2]} max" },
+            sample = "   §7Spider Slayer LVL 9 - §aLVL MAXED OUT!",
+            title = "Level maxed")
+        rule("slayer-quest-failed", RuleAction.HIDE,
+            "^SLAYER QUEST FAILED!",
+            compact = { "§cSlayer §8· failed" },
+            sample = "  §c§lSLAYER QUEST FAILED!",
+            title = "Quest failed")
+        rule("slayer-autostart", RuleAction.HIDE,
+            "^Took ([\\d,.]+k?) coins from your bank for auto-slayer",
+            compact = { "§6-${it[1]} §7auto-slayer" },
+            sample = "§7Took §647.8k coins §7from your bank for auto-slayer...",
+            title = "Auto-slayer cost")
         rule("slayer-objective", RuleAction.HIDE,
             "^» Slay ([\\d,]+) Combat XP worth of (.+?)\\.?$",
             compact = { last = brand(it[2]); "§7Slay §f${it[1]} XP §7of ${it[2]}" },

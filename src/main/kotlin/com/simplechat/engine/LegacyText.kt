@@ -19,8 +19,13 @@ object LegacyText {
     /** N'importe quel code legacy. */
     const val CODE = "(?:$COLOR|$FORMAT)"
 
+    private val CODE_PATTERN = java.util.regex.Pattern.compile(CODE)
+
     /** Code `§` de la couleur vanilla exacte, ou null si le RGB n'est pas dans la palette. */
     fun codeFor(rgb: Int): Char? = COLORS.entries.firstOrNull { it.value == (rgb and 0xFFFFFF) }?.key
+
+    /** Retire les codes couleur/format en gardant l'espacement d'origine. */
+    fun strip(raw: String): String = CODE_PATTERN.matcher(raw).replaceAll("")
 
     fun parse(input: String): List<Seg> {
         val out = ArrayList<Seg>()

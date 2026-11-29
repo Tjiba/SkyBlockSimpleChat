@@ -17,6 +17,8 @@ object Pets {
     val AUTOPET = Group("autopet", "Autopet equip", Category.SKYBLOCK, Section.GENERAL, RuleAction.COMPACT,
         description = "'Autopet equipped your [Lvl 100] …', compact drops the VIEW RULE tail")
 
+    private val TRAILING_BANG = Regex("(?:${LegacyText.CODE})*!(?:${LegacyText.CODE})*\\s*$")
+
     val rules =
         rules(PET_SPAWN) {
             rule("pet-spawn", RuleAction.COMPACT,
@@ -33,7 +35,7 @@ object Pets {
                 "^You (summoned|despawned) your .+",
                 compact = {
                     val name = it.raw.substringAfter("your ").trim()
-                        .replace(Regex("(?:${LegacyText.CODE})*!(?:${LegacyText.CODE})*\\s*$"), "")
+                        .replace(TRAILING_BANG, "")
                     if (it[1] == "summoned") "§a+ §r$name" else "§c- §r$name"
                 },
                 sample = "§aYou summoned your §6Baby Yeti§a!")

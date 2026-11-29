@@ -11,6 +11,9 @@ object Morphs {
 
     val MORPH = Group("morphWardrobe", "Morph / wardrobe", Category.LOBBY, Section.NONE, RuleAction.COMPACT)
 
+    private val MORPH_NAME = Regex("morphed (?:into|as) (?:an? )?(.+?)(?: Morph)?(?: for .+)?[!.]*$")
+    private val ACTIVATE_ITEM = Regex("Right-Click with the (.+?)(?: selected)? to activate")
+
     val rules = rules(MORPH) {
         rule("morph-wardrobe", RuleAction.COMPACT,
             "^(You are now morphed|You selected .+ Cloak|Reset your (Cloak|Morph)|Morph reset\\.|Right-Click with the .* to activate)",
@@ -19,8 +22,7 @@ object Morphs {
                 when {
                     c.startsWith("You are now morphed") -> {
                         // "morphed into a Cow!" ou "morphed as a Cow Morph for 5 minutes."
-                        val name = Regex("morphed (?:into|as) (?:an? )?(.+?)(?: Morph)?(?: for .+)?[!.]*$")
-                            .find(c)?.groupValues?.get(1) ?: c
+                        val name = MORPH_NAME.find(c)?.groupValues?.get(1) ?: c
                         "§7Morphed §8→ §f$name"
                     }
                     c.startsWith("You selected") -> {
@@ -32,7 +34,7 @@ object Morphs {
                     c.startsWith("Reset your") ->
                         "§7Reset " + c.substringAfter("Reset your ").removeSuffix("!").trim().lowercase()
                     else -> {
-                        val item = Regex("Right-Click with the (.+?)(?: selected)? to activate").find(c)?.groupValues?.get(1)
+                        val item = ACTIVATE_ITEM.find(c)?.groupValues?.get(1)
                         if (item != null) "§7Right-click §f$item §7to activate" else "§7$c"
                     }
                 }

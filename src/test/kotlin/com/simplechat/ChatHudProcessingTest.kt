@@ -2,6 +2,7 @@ package com.simplechat
 
 import com.simplechat.config.ConfigEntry
 import com.simplechat.config.RuleConfig
+import com.simplechat.config.RuleSettings
 import com.simplechat.config.Settings
 import com.simplechat.engine.PersonalAction
 import com.simplechat.engine.PersonalRule
@@ -12,6 +13,7 @@ import com.simplechat.engine.RuleAction
 import com.simplechat.mixin.ChatHudHarness
 import com.simplechat.mixin.ChatHudMixin
 import com.simplechat.mixin.ChatScreenMixin
+import com.simplechat.rules.Registry
 import net.fabricmc.loader.impl.FabricLoaderImpl
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -71,9 +73,77 @@ class ChatHudProcessingTest {
         }
     }
 
-    @Test fun `system action buttons survive cleanup`() {
+    @Test fun `Abiphone pickup survives ring cleanup`() {
         config(cfg)
         val message = button("✆ RING... RING... [PICK UP]")
+        hud.receive(message)
+        assertSame(message, hud.messages.single().content())
+    }
+
+    @Test fun `lobby joins respect every mode with clickable ranks and names`() {
+        for (action in RuleAction.entries) {
+            config(cfg.copy(groupActions = mapOf("lobbyJoin" to action)))
+            for (click in listOf(ClickEvent.RunCommand("/viewprofile Smadrem2"),
+                ClickEvent.SuggestCommand("/msg Smadrem2 "))) {
+                hud.messages.clear()
+                val message = Component.empty()
+                    .append(Component.literal("[MVP+] ").withStyle { it.withClickEvent(click) })
+                    .append(Component.literal("Smadrem2").withStyle { it.withClickEvent(click) })
+                    .append(" joined the lobby!")
+                hud.receive(message)
+                val expected = when (action) {
+                    RuleAction.HIDE -> emptyList()
+                    RuleAction.COMPACT, RuleAction.COMPACT_GREY -> listOf("[MVP+] Smadrem2 joined")
+                    else -> listOf("[MVP+] Smadrem2 joined the lobby!")
+                }
+                assertEquals(expected, hud.messages.map { it.content().string }, "$action / $click")
+                if (action == RuleAction.OFF) assertSame(message, hud.messages.single().content())
+            }
+        }
+    }
+
+    @Test fun `command clicks do not override other cleanup settings`() {
+        fun shown(message: Component): List<String> {
+            SimpleChatMod.resetChatState()
+            val chat = ChatHudHarness()
+            chat.receive(message)
+            return chat.messages.map { ComponentLegacy.of(it.content()) }
+        }
+
+        for (rule in Registry.rules.filter { it.id != "abiphone-ring" }) {
+            for (action in RuleAction.entries) {
+                config(if (RuleSettings.perPhrase(rule.group).isEmpty())
+                    cfg.copy(groupActions = mapOf(rule.group.id to action))
+                else cfg.copy(actions = mapOf(rule.id to action)))
+                val expected = shown(Component.literal(rule.sample))
+                for (click in listOf(ClickEvent.RunCommand("/viewprofile Timo"),
+                    ClickEvent.SuggestCommand("/msg Timo "))) {
+                    val message = Component.literal(rule.sample).withStyle { it.withClickEvent(click) }
+                    assertEquals(expected, shown(message), "${rule.id} / $action / $click")
+                }
+            }
+        }
+    }
+
+    @Test fun `disabled cleanup categories preserve their original messages`() {
+        config(cfg.copy(lobbyEnabled = false, skyblockEnabled = false, systemEnabled = false))
+        val changed = mutableListOf<String>()
+        for (rule in Registry.rules) {
+            SimpleChatMod.resetChatState()
+            hud.messages.clear()
+            val message = Component.literal(rule.sample)
+            hud.receive(message)
+            if (hud.messages.singleOrNull()?.content() !== message) changed += rule.id
+        }
+        assertEquals(emptyList<String>(), changed)
+    }
+
+    @Test fun `Goblin guards follow their cleanup setting instead of player formatting`() {
+        val message = Component.literal("[GUARD] Ooblak: THEY'RE STEALING THE CRYSTAL! GET THEM!")
+        config(cfg.copy(groupActions = mapOf("mining-guards" to RuleAction.HIDE)))
+        hud.receive(message)
+        assertTrue(hud.messages.isEmpty())
+        config(cfg.copy(groupActions = mapOf("mining-guards" to RuleAction.OFF)))
         hud.receive(message)
         assertSame(message, hud.messages.single().content())
     }
@@ -120,12 +190,6 @@ class ChatHudProcessingTest {
 
     @Test fun `personal hides remain stronger than system buttons`() {
         config(cfg.copy(personalRules = listOf(PersonalRule(text = "RING", action = PersonalAction.HIDE))))
-        hud.receive(button("✆ RING... RING... [PICK UP]"))
-        assertEquals(0, hud.messages.size)
-    }
-
-    @Test fun `legacy custom hides remain stronger than system buttons`() {
-        config(cfg.copy(customHidePatterns = listOf("RING")))
         hud.receive(button("✆ RING... RING... [PICK UP]"))
         assertEquals(0, hud.messages.size)
     }
@@ -285,11 +349,13 @@ class ChatHudProcessingTest {
 
     @Test fun `ordinary system spam still groups across unrelated messages`() {
         config(cfg.copy(groupRepeats = true))
-        val spam = Component.literal("COMPACT! You found an Enchanted Hard Stone!")
+        // Une ligne qu'aucune règle ne touche : c'est le repli d'un message intact qu'on teste,
+        // pas celui d'un compact. Une phrase réelle finirait par recevoir sa règle.
+        val spam = Component.literal("zzz qqq spam line")
         hud.receive(spam)
         hud.receive(Component.literal("unrelated message"))
         hud.receive(spam)
-        assertEquals(listOf("unrelated message", "COMPACT! You found an Enchanted Hard Stone! (x2)"),
+        assertEquals(listOf("unrelated message", "zzz qqq spam line (x2)"),
             hud.messages.reversed().map { it.content().string })
     }
 

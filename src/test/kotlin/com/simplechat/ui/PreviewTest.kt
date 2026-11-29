@@ -3,6 +3,7 @@ package com.simplechat.ui
 import com.simplechat.BazaarSummary
 import com.simplechat.PickupStash
 import com.simplechat.config.RuleConfig
+import com.simplechat.rules.Registry
 import com.simplechat.engine.RuleAction
 import com.simplechat.engine.SelfPlayer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -121,5 +122,33 @@ class PreviewTest {
             assertEquals("You have 14,431 materials stashed away!", lines.first().segs.joinToString("") { it.text })
             assert(lines.flatMap { it.segs }.none { it.color == 0xFF00FF })
         }
+    }
+
+    // Tout réglage listé dans le menu doit montrer quelque chose : un réglage d'affichage qui
+    // n'est pas une règle n'a pas d'exemple à lui, il faut lui en prêter un. Seul le « Enable »
+    // d'une catégorie n'a rien à montrer : il ouvre ou ferme toute la page.
+    @Test fun `every setting in the menu previews something`() {
+        val known = Registry.rules.map { it.id }.toSet() + Registry.groups.map { it.id }.toSet()
+        val blind = ArrayList<String>()
+        for ((cat, tabs) in MenuLayout.views) {
+            for ((_, sections) in tabs) {
+                for ((_, ids) in sections) {
+                    for (id in ids) {
+                        if (id in known || id == "enabled") continue
+                        if (Preview.forSettings(RuleConfig.DEFAULT, cat, listOf(id)).isEmpty()) blind += id
+                    }
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), blind, "réglages sans aperçu")
+    }
+
+    // Chaque ligne retient le réglage qui l'a produite : c'est ce lien qui permet de la
+    // surligner quand la souris passe sur sa ligne de réglage.
+    @Test fun `every preview line knows which setting made it`() {
+        val ids = listOf("rare-drop", "rare-drop-very", "rareDropStyle", "hoppity", "teleportPad")
+        val lines = Preview.forSettings(RuleConfig.DEFAULT, "SkyBlock", ids, Int.MAX_VALUE)
+            .filter { it.segs.isNotEmpty() }
+        assertEquals(ids, lines.map { it.owner }, "ligne sans propriétaire ou mal attribuée")
     }
 }
