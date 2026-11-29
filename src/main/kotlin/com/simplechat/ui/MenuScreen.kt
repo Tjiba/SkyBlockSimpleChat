@@ -87,7 +87,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
     // Aperçu : les mêmes en-têtes de section qu'à gauche, puis les lignes de chat.
     private sealed class PreviewEntry
     private class PreviewHeader(val title: String) : PreviewEntry()
-    private class PreviewText(val text: Component, val hover: Component?, val owner: String? = null) : PreviewEntry()
+    private class PreviewText(val text: Component, val hover: Component?, val owners: Set<String> = emptySet()) : PreviewEntry()
     /** Ligne de nav : une page (catégorie + onglet), ou l'en-tête d'un bloc. */
     private class NavRow(val key: String?, val label: String, val x1: Int, val y1: Int, val x2: Int, val y2: Int,
                          val tab: String? = null, val header: Boolean = false, val primary: Boolean = false)
@@ -129,6 +129,26 @@ class MenuScreen(private val parent: Screen?) : Screen(
             action(item, y - scroll, h)
             y += h
         }
+    }
+
+    /** Idem pour l'aperçu : chaque ligne avec son haut écran et sa hauteur. Rend le bas atteint. */
+    private inline fun eachPreview(ctop: Int, w: Int, action: (entry: PreviewEntry, y: Int, h: Int) -> Unit): Int {
+        var y = ctop - previewScroll
+        for ((i, entry) in previewLines.withIndex()) {
+            when (entry) {
+                is PreviewHeader -> {
+                    if (i > 0) y += 4
+                    action(entry, y, font.lineHeight)
+                    y += font.lineHeight + 5
+                }
+                is PreviewText -> {
+                    val h = font.wordWrapHeight(entry.text, w)
+                    action(entry, y, h)
+                    y += h + 4
+                }
+            }
+        }
+        return y
     }
 
     private fun settingTop(target: Setting): Int? {
@@ -343,7 +363,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
     private fun Preview.Line.toEntry(): PreviewEntry =
         PreviewText(SegRender.toComponent(segs),
-            hover?.let { SegRender.toComponent(LegacyText.parse(it)) }, owner)
+            hover?.let { SegRender.toComponent(LegacyText.parse(it)) }, owners)
 
     private fun select(id: String?, tab: String? = null) {
         currentCategory = id
@@ -538,55 +558,56 @@ class MenuScreen(private val parent: Screen?) : Screen(
         gfx.text(font, Component.literal("§8§lPREVIEW"), x1 + 8, top + 7, MenuTheme.TEXT_FAINT)
         // Le titre reste ; seules les lignes défilent, découpées sous lui et au-dessus du bord bas.
         val ctop = top + 21; val cbot = bot - 4
-        gfx.enableScissor(x1, ctop, x2, cbot)
         previewScroll = previewScroll.coerceIn(0, previewMax)
-        var y = ctop - previewScroll
         val w = x2 - x1 - 16
+        val row = hoveredSetting(mx, my)
+        val lit = row?.id
+
+        // Bornes du bloc surligné d'abord : ses lignes se détachent d'une pièce, sous le texte,
+        // au lieu d'une bande rayée par ligne.
+        var blockTop = Int.MAX_VALUE
+        var blockBot = Int.MIN_VALUE
+        if (lit != null) eachPreview(ctop, w) { entry, ly, lh ->
+            if (entry !is PreviewText || lit !in entry.owners) return@eachPreview
+            if (ly < blockTop) blockTop = ly
+            if (ly + lh > blockBot) blockBot = ly + lh
+        }
+        val litBlock = blockBot > blockTop
+
+        gfx.enableScissor(x1, ctop, x2, cbot)
+        if (litBlock) {
+            val accent = MenuTheme.tabAccent(topTab)
+            rr(gfx, x1 + 4, blockTop - 2, x2 - 6, blockBot + 2, 3, MenuTheme.fade(accent, 0x4D))
+            rr(gfx, x1 + 4, blockTop - 2, x1 + 6, blockBot + 2, 1, accent)
+        }
         previewHovers.clear()
-        val lit = hoveredSetting(mx, my)?.id
-        // Position du bloc surligné dans le contenu, même hors champ : il faut pouvoir y aller.
-        var litTop = -1; var litBot = -1
-        for ((i, entry) in previewLines.withIndex()) {
+        val endY = eachPreview(ctop, w) { entry, ly, lh ->
+            if (ly + lh < ctop || ly > cbot) return@eachPreview
             when (entry) {
                 is PreviewHeader -> {
-                    if (i > 0) y += 4
-                    if (y + font.lineHeight >= ctop && y <= cbot) {
-                        val label = "§l${entry.title}"
-                        gfx.text(font, label, x1 + 8, y, MenuTheme.sectionTint(topTab, entry.title))
-                        gfx.fill(x1 + 8 + font.width(label) + 8, y + font.lineHeight / 2, x2 - 10, y + font.lineHeight / 2 + 1, MenuTheme.GLASS_BORDER)
-                    }
-                    y += font.lineHeight + 5
+                    val label = "§l${entry.title}"
+                    gfx.text(font, label, x1 + 8, ly, MenuTheme.sectionTint(topTab, entry.title))
+                    gfx.fill(x1 + 8 + font.width(label) + 8, ly + lh / 2, x2 - 10, ly + lh / 2 + 1, MenuTheme.GLASS_BORDER)
                 }
                 is PreviewText -> {
-                    val h = font.wordWrapHeight(entry.text, w)
-                    if (lit != null && entry.owner == lit) {
-                        val t = y + previewScroll - ctop
-                        if (litTop < 0) litTop = t
-                        litBot = t + h
-                    }
-                    if (y + h >= ctop && y <= cbot) {
-                        // Survol d’un réglage à gauche : ses lignes se détachent à droite.
-                        if (lit != null && entry.owner == lit)
-                            rr(gfx, x1 + 4, y - 1, x2 - 6, y + h + 1, 3, MenuTheme.ACCENT_SOFT)
-                        wrappedText(gfx, entry.text, x1 + 8, y, w)
-                        if (entry.hover != null) previewHovers.add(
-                            intArrayOf(x1 + 8, maxOf(y, ctop), x1 + 8 + font.width(entry.text), minOf(y + h, cbot)) to entry.hover)
-                    }
-                    y += h + 4
+                    wrappedText(gfx, entry.text, x1 + 8, ly, w)
+                    if (entry.hover != null) previewHovers.add(
+                        intArrayOf(x1 + 8, maxOf(ly, ctop), x1 + 8 + font.width(entry.text), minOf(ly + lh, cbot)) to entry.hover)
                 }
             }
         }
         gfx.disableScissor()
         val vh = cbot - ctop
-        val contentH = y + previewScroll - ctop - 4
+        val contentH = endY + previewScroll - ctop - 4
         previewMax = maxOf(0, contentH - vh)
-        // Le réglage survolé parle de lignes hors champ : on les ramène, au plus court, et par
-        // le haut si le bloc est plus grand que la fenêtre.
-        if (litTop >= 0) previewScroll = when {
-            litTop < previewScroll -> litTop
-            litBot > previewScroll + vh -> minOf(litTop, litBot - vh)
-            else -> previewScroll
-        }.coerceIn(0, previewMax)
+        // Le bloc se cale à la hauteur du réglage survolé : lire l'exemple d'une ligne du milieu
+        // ne doit pas obliger à traverser la fenêtre pour le trouver en bas. S'il est plus grand
+        // que le champ, il s'accroche en haut.
+        val rowTop = if (litBlock) row?.let { settingTop(it) } else null
+        if (rowTop != null) {
+            val target = rowTop.coerceIn(ctop, maxOf(ctop, cbot - (blockBot - blockTop)))
+            previewScroll = (previewScroll + blockTop - target).coerceIn(0, previewMax)
+        }
         if (previewMax > 0) {
             val thumbH = maxOf(10, vh * vh / contentH)
             val thumbY = ctop + (vh - thumbH) * previewScroll / previewMax

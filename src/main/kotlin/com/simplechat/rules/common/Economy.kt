@@ -17,7 +17,7 @@ object Economy {
         description = "Compact stash reminders and pickups", split = false, tab = Tab.ECONOMY)
     val LOOT_SHARE = Group("lootShare", "Loot share", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
         description = "Loot earned by assisting someone", split = false, tab = Tab.ECONOMY)
-    val GEXP = Group("gexp", "Guild EXP earned", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
+    val GEXP = Group("gexp", "Guild EXP earned", Category.SKYBLOCK, Section.XP, RuleAction.COMPACT,
         tab = Tab.ECONOMY)
     val RARE_REWARD = Group("rareReward", "Rare reward (chest)", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
         tab = Tab.ECONOMY)

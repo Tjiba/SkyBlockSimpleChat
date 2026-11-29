@@ -33,7 +33,7 @@ class MenuLayoutTest {
         assertEquals(listOf("GENERAL", "TORRHUS", "HUNTING", "SAFARI"), skyblock["Foraging"]!!.keys.toList())
         assertEquals(listOf("GENERAL", "CRYSTAL HOLLOWS"), skyblock["Mining"]!!.keys.toList())
         assertEquals(listOf("GENERAL", "LAVA FISHING"), skyblock["Fishing"]!!.keys.toList())
-        assertEquals(listOf("DROPS", "ECONOMY"), skyblock["Economy"]!!.keys.toList())
+        assertEquals(listOf("DROPS", "RARE DROPS", "XP", "ECONOMY"), skyblock["Economy"]!!.keys.toList())
     }
 
     // L'ordre des sections vient de l'enum, pas de celui — mouvant — de Registry.groups.

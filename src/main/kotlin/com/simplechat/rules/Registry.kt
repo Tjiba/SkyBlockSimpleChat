@@ -43,7 +43,9 @@ object Registry {
         Pets.PET_SPAWN, Pets.PET_SUMMON, Pets.AUTOPET,
         Combat.BOSS, Combat.DAMAGE, Combat.KILL_COMBO, Combat.MOB_ABILITY, Combat.PLAYER_DEATH,
         Economy.SACKS, Economy.PICKUP_STASH, Economy.LOOT_SHARE, Economy.GEXP, Economy.RARE_REWARD,
-        Economy.COINS, Notifications.NAGS,
+        // Avant Coins : les deux couleurs du lot Bazaar ouvrent la section et doivent tomber
+        // sur le groupe qu'elles habillent, pas huit réglages plus haut.
+        Bazaar.BAZAAR, Economy.COINS, Notifications.NAGS,
         Server.PROFILE_ID, Server.ROUTING,
         Transitions.TRANSITIONS, Transitions.SHARE, Notifications.NOTIFICATIONS, Dungeons.DUNGEONS,
         Foraging.TREE_GIFT, Foraging.FLOOR_DROP, Foraging.TIMBER, Foraging.DAILY_BUFF,
@@ -51,13 +53,14 @@ object Registry {
         Foraging.APPEARED, Foraging.SHARDS, Foraging.SIZE, Foraging.HUNTING, Foraging.HONEY_TREE,
         Foraging.SAFARI_ENTRY, Foraging.SAFARI_CAPTURE, Foraging.SAFARI_MANAGER, Foraging.SAFARI_SUMMARY,
         Foraging.SAFARI_MILESTONES, Foraging.SAFARI_DISABLED, Foraging.BIRDFEEDER,
-        Mining.COMPACTOR, Mining.CHEST_SUMMARY, Mining.CHEST, Mining.TOOL, Mining.SKY_MALL, Mining.PICKAXE,
+        Mining.COMPACTOR, Mining.PIGMEN, Mining.CHEST_SUMMARY, Mining.CHEST, Mining.TOOL, Mining.SKY_MALL, Mining.PICKAXE,
         Mining.CRYSTAL, Mining.DETECTOR, Mining.KEEPER, Mining.GUARDS, Mining.AUTOMATON,
         Fishing.TROPHY, Fishing.GOOD_CATCH, Fishing.DOUBLE_HOOK, Fishing.HOTSPOT, Fishing.LILY,
         Fishing.GOLDEN_FISH,
-        Abilities.ABILITIES, Combat.COMBAT_HEAL, Drops.SKYBLOCK_XP, Drops.REWARDS,
+        Abilities.ABILITIES, Combat.COMBAT_HEAL,
+        Drops.ESSENCE, Drops.SHARD_CHARM, Drops.RARE_DROP, Drops.SKYBLOCK_XP, Drops.XP_BONUS, Drops.REWARDS,
         Misc.TELEPORT_PAD, Misc.LOADOUT,
-        Misc.MISC, Bazaar.BAZAAR, Slayer.SLAYER, Events.EVENTS, Warnings.WARNINGS,
+        Misc.MISC, Slayer.SLAYER, Events.EVENTS, Warnings.WARNINGS,
     )
 
     val rules: List<Rule> =

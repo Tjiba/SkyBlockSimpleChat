@@ -48,12 +48,12 @@ object Npc {
                 compact = { "§a✆ §7Ring…" },
                 sample = "§a✆ RING... RING...",
                 title = "Ringing")
-            // Hypixel n'accuse pas réception du décroché : cette ligne est le seul signe que
-            // l'appel est passé. Elle le dit maintenant au lieu de n'afficher qu'un nom.
-            rule("abiphone-connected", RuleAction.COMPACT,
+            // Arrive AVANT les sonneries, pas après le décroché : c'est l'identité de l'appelant.
+            // Hypixel n'envoie rien quand on décroche ; c'est le premier mot du dialogue qui le dit.
+            rule("abiphone-caller", RuleAction.COMPACT,
                 "^✆ (.+?) ✆$",
-                compact = { "§a✆ ${Fmt.rawSpan(it.raw, it[1], "§f")} §8· §7picked up" },
+                compact = { "§e✆ ${Fmt.rawSpan(it.raw, it[1], "§f")}" },
                 sample = "§a✆ §fProfessor Wynd §a✆",
-                title = "Call picked up")
+                title = "Incoming call")
         }
 }

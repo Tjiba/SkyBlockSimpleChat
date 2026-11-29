@@ -224,12 +224,12 @@ object SkyBlockCleanup : HscCategory("SkyBlock") {
         description = "Shorten 'stats are doubled…', full text on hover"
     }
     var rareDropStyle by enum(RareDropStyle.SHORT) {
-        name = "Rare drop · line"
-        description = "The head before the item. SHORT = '+', one per tier · FULL = keep 'RARE DROP!' · ITEM = nothing"
+        name = "Prefix"
+        description = "What stays before the item. SHORT = '+', one per tier · FULL = keep 'RARE DROP!' · ITEM = nothing"
     }
     var rareDropMagicFind by enum(MagicFindStyle.STAR) {
-        name = "Rare drop · Magic Find"
-        description = "The tail after the item. OFF = nothing · STAR = '(+152✯)' · TEXT = '(+152 Magic Find)'"
+        name = "Magic Find"
+        description = "What stays after the item. OFF = nothing · STAR = '(+152✯)' · TEXT = '(+152 Magic Find)'"
     }
     var hoppity by boolean(true) {
         name = "Compact Hoppity rabbits"

@@ -58,10 +58,11 @@ class WeatherTest {
             ChatRules.evaluate("[NPC] " + alerts.first().first, RuleConfig.DEFAULT))
     }
 
-    // La ligne de décroché a sa propre règle : le réglage météo ne doit pas la faire disparaître.
-    @Test fun `picking up a call is confirmed, never swallowed by the weather setting`() {
+    // L'identité de l'appelant arrive avant les sonneries. Elle a sa propre règle : le réglage
+    // météo ne doit pas la faire disparaître.
+    @Test fun `the caller is named, never swallowed by the weather setting`() {
         val cfg = RuleConfig.DEFAULT.copy(groupActions = mapOf(Npc.WEATHER_ALERTS.id to RuleAction.HIDE))
-        assertEquals(Verdict.Replace("§a✆ §fProfessor Wynd §8· §7picked up"),
+        assertEquals(Verdict.Replace("§e✆ §fProfessor Wynd"),
             ChatRules.evaluate("§a✆ §fProfessor Wynd §a✆", cfg))
     }
 

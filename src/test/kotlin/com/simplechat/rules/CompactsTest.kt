@@ -233,10 +233,17 @@ class CompactsTest {
             ChatRules.evaluate("§aMeteoFrance healed you for 500 health!", c))
     }
 
-    @Test fun `rewards compacted`() {
-        val c = cfg("rewards")
+    @Test fun `xp bonuses compacted`() {
+        val c = cfg("xpGains")
         assertEquals(Verdict.Replace("§e+633 Event EXP"),
             ChatRules.evaluate("§eYou earned 633 Event EXP from playing SkyBlock!", c))
+        assertEquals(Verdict.Replace("§dRNG §8· §f240 XP"),
+            ChatRules.evaluate("§dRNG Meter §8- §f240 Stored XP", c))
+    }
+
+    // Le combo expiré a quitté les récompenses pour l'onglet Combat, avec le combo lui-même.
+    @Test fun `kill combo compacted`() {
+        val c = cfg("killCombo")
         assertEquals(Verdict.Replace("§7Combo ended §8· §f30"),
             ChatRules.evaluate("§cYour Kill Combo has expired! You reached a 30 Kill Combo!", c))
     }

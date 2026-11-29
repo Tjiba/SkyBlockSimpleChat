@@ -51,5 +51,10 @@ object Misc {
             "^The Frog is exhausted",
             sample = "§eThe Frog is exhausted and needs to rest.",
             title = "Frog exhausted")
+        rule("radio-signal", RuleAction.HIDE,
+            "Your radio(?: is weak\\. Find another enjoyer to boost it\\.| signal is strong!| lost signal\\. There's too many enjoyers on this channel\\.)",
+            compact = { "§7Radio weak" },
+            sample = "§cYour radio is weak. Find another enjoyer to boost it.",
+            title = "Radio signal")
     }
 }

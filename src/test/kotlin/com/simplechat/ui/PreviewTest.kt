@@ -146,9 +146,28 @@ class PreviewTest {
     // Chaque ligne retient le réglage qui l'a produite : c'est ce lien qui permet de la
     // surligner quand la souris passe sur sa ligne de réglage.
     @Test fun `every preview line knows which setting made it`() {
-        val ids = listOf("rare-drop", "rare-drop-very", "rareDropStyle", "hoppity", "teleportPad")
+        val ids = listOf("rare-drop", "rare-drop-very", "hoppity", "teleportPad")
         val lines = Preview.forSettings(RuleConfig.DEFAULT, "SkyBlock", ids, Int.MAX_VALUE)
             .filter { it.segs.isNotEmpty() }
-        assertEquals(ids, lines.map { it.owner }, "ligne sans propriétaire ou mal attribuée")
+        assertEquals(ids.map { setOf(it) }, lines.map { it.owners }, "ligne sans propriétaire ou mal attribuée")
+    }
+
+    // Un réglage de forme n'ajoute pas sa ligne quand celles qu'il habille sont déjà affichées :
+    // il s'accroche aux leurs, sinon la page répète trois fois le même drop pour le même propos.
+    @Test fun `a dressing setting attaches to the lines it dresses`() {
+        val ids = listOf("rareDropStyle", "rare-drop", "rare-drop-very")
+        val lines = Preview.forSettings(RuleConfig.DEFAULT, "SkyBlock", ids, Int.MAX_VALUE)
+            .filter { it.segs.isNotEmpty() }
+        assertEquals(
+            listOf(setOf("rare-drop", "rareDropStyle"), setOf("rare-drop-very", "rareDropStyle")),
+            lines.map { it.owners })
+    }
+
+    // Seule, elle n'a personne à qui s'accrocher : elle emprunte une phrase, sinon la page
+    // de recherche montrerait un réglage sans exemple.
+    @Test fun `a dressing setting alone still borrows a line`() {
+        val lines = Preview.forSettings(RuleConfig.DEFAULT, "SkyBlock", listOf("rareDropStyle"), Int.MAX_VALUE)
+            .filter { it.segs.isNotEmpty() }
+        assertEquals(listOf(setOf("rareDropStyle")), lines.map { it.owners })
     }
 }

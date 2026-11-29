@@ -8,7 +8,6 @@ internal object MenuTheme {
     const val CARD = 0x14FFFFFF             // fond de panneau (blanc très léger)
 
     const val ACCENT = 0xFF4A5BD0.toInt()   // blurple (actif)
-    const val ACCENT_SOFT = 0x804A5BD0.toInt()
 
     const val NAV_HOVER = 0x22FFFFFF
     const val FIELD = 0x22FFFFFF

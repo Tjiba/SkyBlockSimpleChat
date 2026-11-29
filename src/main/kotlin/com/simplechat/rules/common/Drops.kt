@@ -14,11 +14,25 @@ import com.simplechat.rules.rules
 /** Essences, bonus d'XP, rappels de récompenses, radio, charmes. */
 object Drops {
 
-    val REWARDS = Group("rewards", "Rewards / drops", Category.SKYBLOCK, Section.DROPS, RuleAction.HIDE,
-        description = "Essence finds, Event EXP bonuses, unclaimed rewards, radio signal, shard charms, expired combo",
+    val ESSENCE = Group("essence", "Essence", Category.SKYBLOCK, Section.DROPS, RuleAction.HIDE,
+        description = "Essence found, the Wither Essence bonus, unlocks and the end-of-run recap",
         tab = Tab.ECONOMY)
-    val SKYBLOCK_XP = Group("skyblockXp", "SkyBlock XP gains", Category.SKYBLOCK, Section.DROPS, RuleAction.COMPACT,
+    // Id = celui de sa phrase d'avant le découpage : un groupe d'une règle écrit son propre id,
+    // et le joueur garde son réglage.
+    val SHARD_CHARM = Group("shard-charmed", "Shard charmed", Category.SKYBLOCK, Section.DROPS, RuleAction.HIDE,
+        description = "'You charmed a … and captured its Shard'",
+        tab = Tab.ECONOMY)
+    val RARE_DROP = Group("rareDrop", "Rare drops", Category.SKYBLOCK, Section.RARE_DROPS, RuleAction.COMPACT,
+        description = "RARE, VERY RARE and CRAZY RARE drops — the two settings above shape the line",
+        tab = Tab.ECONOMY)
+    val SKYBLOCK_XP = Group("skyblockXp", "SkyBlock XP gains", Category.SKYBLOCK, Section.XP, RuleAction.COMPACT,
         description = "Every '+N SkyBlock XP' line, shortened but never hidden",
+        tab = Tab.ECONOMY)
+    val XP_BONUS = Group("xpGains", "XP and bonuses", Category.SKYBLOCK, Section.XP, RuleAction.COMPACT,
+        description = "RNG meter, Event EXP, skill XP bonus and the experience team bonus",
+        tab = Tab.ECONOMY)
+    val REWARDS = Group("rewards", "Event rewards", Category.SKYBLOCK, Section.ECONOMY, RuleAction.HIDE,
+        description = "Unclaimed event rewards and the 'CLICK HERE to claim' reminder",
         tab = Tab.ECONOMY)
 
     /**
@@ -55,7 +69,7 @@ object Drops {
 
     fun isSkyblockXp(clean: String): Boolean = skyblockXp.any { it.match(clean, clean) != null }
 
-    val rules = rules(REWARDS) {
+    val rules = rules(ESSENCE) {
         rule("essence-found", RuleAction.HIDE,
             "^ESSENCE! .+ found ([\\d,]+) (.+) Essence!",
             compact = { "§d+${it[1]} ${it[2]} Essence" },
@@ -75,6 +89,12 @@ object Drops {
             "^.+ Essence x[\\d,]+$",
             sample = "    Wither Essence x5",
             title = "Essence recap line")
+    } + rules(SHARD_CHARM) {
+        rule("shard-charmed", RuleAction.HIDE,
+            "^(?:CHARM|SALT) You charmed a (.+) and captured its Shard\\.",
+            compact = { "§a+ §fShard §7(${it[1]})" },
+            sample = "§dCHARM §fYou charmed a Flare and captured its Shard.")
+    } + rules(RARE_DROP) {
         // Un palier = une règle, donc un réglage chacun : on peut masquer les drops ordinaires
         // et garder les VERY / CRAZY. Chaque pattern porte son propre cri, pas d'ordre à respecter.
         // L'objet ne peut pas contenir de "(" : sans ça il avalerait la parenthèse du Magic Find et
@@ -95,6 +115,7 @@ object Drops {
             compact = { dropLine(it, 3) },
             sample = "§6§lCRAZY RARE DROP! §r§9(Smoldering VI) §r§b(+134 Magic Find)",
             title = "Crazy rare drop")
+    } + rules(XP_BONUS) {
         // XP : raccourci, jamais masqué par défaut — un gain qu'on ne voit plus passe pour perdu.
         rule("rng-meter", RuleAction.COMPACT,
             "^RNG Meter - ([\\d,]+) Stored XP$",
@@ -115,6 +136,7 @@ object Drops {
             "Experience Team Bonus",
             sample = "§e+120 Experience Team Bonus",
             title = "Experience team bonus")
+    } + rules(REWARDS) {
         rule("unclaimed", RuleAction.HIDE,
             "You have .+ unclaimed .+",
             sample = "§eYou have 3 unclaimed event rewards!",
@@ -123,25 +145,5 @@ object Drops {
             "^(?:>>> CLICK HERE to claim! <<<|Event rewards are deleted after 10 SkyBlock years!)$",
             sample = "   >>> CLICK HERE to claim! <<<",
             title = "Claim reminder")
-        rule("kill-combo-expired", RuleAction.HIDE,
-            "^Your Kill Combo has expired! You reached a (\\d+) Kill Combo!",
-            compact = { "§7Combo ended §8· §f${it[1]}" },
-            sample = "§cYour Kill Combo has expired! You reached a 30 Kill Combo!",
-            title = "Kill combo expired")
-        rule("radio-signal", RuleAction.HIDE,
-            "Your radio(?: is weak\\. Find another enjoyer to boost it\\.| signal is strong!| lost signal\\. There's too many enjoyers on this channel\\.)",
-            compact = { "§7Radio weak" },
-            sample = "§cYour radio is weak. Find another enjoyer to boost it.",
-            title = "Radio signal")
-        rule("shard-charmed", RuleAction.HIDE,
-            "^(?:CHARM|SALT) You charmed a (.+) and captured its Shard\\.",
-            compact = { "§a+ §fShard §7(${it[1]})" },
-            sample = "§dCHARM §fYou charmed a Flare and captured its Shard.",
-            title = "Shard charmed")
-        rule("redstone-pigmen", RuleAction.HIDE,
-            "^The Redstone Pigmen are unhappy with you stealing their ores! Look out!$",
-            compact = { "§cRedstone Pigmen §7angry" },
-            sample = "§cThe Redstone Pigmen are unhappy with you stealing their ores! Look out!",
-            title = "Redstone Pigmen warning")
     }
 }

@@ -76,12 +76,24 @@ object Preview {
     /**
      * Réglages qui ne sont pas des règles mais qui changent le rendu d'une phrase : leur aperçu
      * est celui de la ligne qu'ils habillent. Sans ça, les sélectionner n'affiche rien.
+     * Plusieurs phrases quand le réglage en habille plusieurs : voir [borrowed].
      */
-    private val BORROWED: Map<String, String> = mapOf(
-        "rareDropStyle" to "rare-drop",
-        "rareDropMagicFind" to "rare-drop",
-        "bazaarSalesColor" to BazaarSummary.SETTING,
+    private val BORROWED: Map<String, List<String>> = mapOf(
+        "rareDropStyle" to listOf("rare-drop", "rare-drop-very", "rare-drop-crazy"),
+        "rareDropMagicFind" to listOf("rare-drop", "rare-drop-very", "rare-drop-crazy"),
+        "bazaarSalesColor" to listOf(BazaarSummary.SETTING),
     )
+
+    private val ruleById: Map<String, Rule> = Registry.rules.associateBy { it.id }
+
+    /**
+     * La première phrase habillée qui se voit encore. Masquer les drops ordinaires et garder les
+     * VERY / CRAZY sortait un aperçu barré pour les deux réglages de forme : ils avaient l'air
+     * morts alors qu'ils habillent toujours les paliers restants.
+     */
+    private fun borrowed(cfg: RuleConfig, ids: List<String>): String =
+        ids.firstOrNull { ruleById[it]?.let { rule -> Registry.actionOf(rule, cfg) } != RuleAction.HIDE }
+            ?: ids.first()
 
     /** Phrase d'exemple d'un réglage qui n'a ni règle ni ligne toute faite. */
     private val OWN_SAMPLE: Map<String, String> = mapOf(
@@ -118,8 +130,23 @@ object Preview {
     private fun blocksFor(cfg: RuleConfig, ids: List<String>, batch: Line? = null): List<List<Msg>> {
         val listed = ids.toSet()
         val blocks = ArrayList<List<Msg>>()
-        var phrases = ArrayList<Pair<String, String>>()
+        var phrases = ArrayList<Pair<String, Set<String>>>()
         var owner: String? = null
+
+        // Un réglage de forme habille les phrases d'autres règles. Quand elles sont déjà
+        // affichées — ou leur groupe — il s'accroche à leurs lignes au lieu d'en ajouter une
+        // copie : la page sortait trois fois le même drop pour dire la même chose.
+        val dressers = HashMap<String, MutableSet<String>>()
+        val attached = HashSet<String>()
+        for (setting in ids) {
+            val targets = BORROWED[setting] ?: continue
+            val hosts = targets.filter { it in listed }
+                .ifEmpty { targets.mapNotNull { ownerByRule[it] }.distinct().filter { it in listed } }
+            if (hosts.isEmpty()) continue
+            hosts.forEach { dressers.getOrPut(it) { HashSet() }.add(setting) }
+            attached.add(setting)
+        }
+        fun owners(id: String): Set<String> = dressers[id]?.plus(id) ?: setOf(id)
 
         fun flush() {
             if (phrases.isNotEmpty()) blocks.add(phrases.map { (raw, by) -> Msg.Sample(raw, by) })
@@ -127,34 +154,35 @@ object Preview {
         }
 
         for (rawId in ids) {
-            val id = BORROWED[rawId] ?: rawId
+            if (rawId in attached) continue
+            val id = BORROWED[rawId]?.let { borrowed(cfg, it) } ?: rawId
             OWN_SAMPLE[id]?.let { own ->
                 flush()
-                blocks.add(msgs(listOf(own), rawId))
+                blocks.add(msgs(listOf(own), owners(rawId)))
                 return@let
             }
             if (id in OWN_SAMPLE) continue
             // Le lot Bazaar n'a pas de règle : c'est son réglage de couleur qui porte son aperçu.
             if (id == BazaarSummary.SETTING && batch != null) {
                 flush()
-                blocks.add(listOf(Msg.Ready(batch, rawId)))
+                blocks.add(listOf(Msg.Ready(batch, owners(rawId))))
                 continue
             }
             if (id == PickupStash.SETTING) {
                 flush()
-                blocks.add(pickupStash(cfg).map { Msg.Ready(it, rawId) })
+                blocks.add(pickupStash(cfg).map { Msg.Ready(it, owners(rawId)) })
                 continue
             }
             // Hoppity fusionne deux messages hors du registre : sa ligne est fournie toute faite.
             if (id == HoppityCompact.SETTING) {
                 flush()
-                blocks.add(listOf(Msg.Ready(Line(LegacyText.parse(HoppityCompact.preview())), rawId)))
+                blocks.add(listOf(Msg.Ready(Line(LegacyText.parse(HoppityCompact.preview())), owners(rawId))))
                 continue
             }
             val sample = sampleByRule[id]
             if (sample != null) {
                 if (ownerByRule[id] != owner) { flush(); owner = ownerByRule[id] }
-                phrases.add(sample to rawId)
+                phrases.add(sample to owners(rawId))
                 continue
             }
             flush()
@@ -162,25 +190,26 @@ object Preview {
             // Groupe déplié : ce sont ses phrases qui parlent, pas lui.
             if (ruleIds.none { it in listed }) blocks.add(msgs(
                 wholePhrases[id]?.takeIf { it.isNotEmpty() }
-                    ?: listOf(sampleByRule.getValue(ruleIds.first())), rawId))
+                    ?: listOf(sampleByRule.getValue(ruleIds.first())), owners(rawId)))
         }
         flush()
         return blocks
     }
 
     /** Une ligne d'aperçu : ses segments, et le survol qu'elle porte en jeu (null = aucun). */
-    /** [owner] : l'id du réglage qui a produit la ligne, pour la surligner au survol. */
-    data class Line(val segs: List<Seg>, val hover: String? = null, val owner: String? = null)
+    /** [owners] : les réglages dont elle parle — celui qui l'a produite, plus ceux qui
+     *  l'habillent. Survoler n'importe lequel la surligne. */
+    data class Line(val segs: List<Seg>, val hover: String? = null, val owners: Set<String> = emptySet())
 
     /** Ce qu'un réglage met dans l'aperçu : une phrase à passer aux règles, ou une ligne déjà
      *  faite pour ce qui n'en a pas — le lot Bazaar. Le rendu attend le rognage. */
     private sealed class Msg {
-        class Sample(val raw: String, val owner: String? = null) : Msg()
-        class Ready(val line: Line, val owner: String? = null) : Msg()
+        class Sample(val raw: String, val owners: Set<String> = emptySet()) : Msg()
+        class Ready(val line: Line, val owners: Set<String> = emptySet()) : Msg()
     }
 
-    private fun msgs(raws: List<String>, owner: String? = null): List<Msg> =
-        raws.map { Msg.Sample(it, owner) }
+    private fun msgs(raws: List<String>, owners: Set<String> = emptySet()): List<Msg> =
+        raws.map { Msg.Sample(it, owners) }
 
     /** Le lot Bazaar tel qu'il sortirait en jeu, survol compris : il ne passe par aucune règle. */
     private fun bazaarBatch(cfg: RuleConfig): Line = BazaarSummary.preview(cfg)
@@ -228,8 +257,8 @@ object Preview {
             if (lines.isNotEmpty()) lines.add(Line(emptyList()))
             for (msg in block) {
                 val line = when (msg) {
-                    is Msg.Sample -> render(cfg, msg.raw).copy(owner = msg.owner)
-                    is Msg.Ready -> msg.line.copy(owner = msg.owner ?: msg.line.owner)
+                    is Msg.Sample -> render(cfg, msg.raw).copy(owners = msg.owners)
+                    is Msg.Ready -> msg.line.copy(owners = msg.owners.ifEmpty { msg.line.owners })
                 }
                 lines.add(if (ts == null) line else line.copy(segs = listOf(ts) + line.segs))
             }

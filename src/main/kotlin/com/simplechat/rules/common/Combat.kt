@@ -52,7 +52,13 @@ object Combat {
                 compact = {
                     "§6+${it[1]} Combo §7" + it[2].replace("✯", "").replace(SPACES, " ").trim()
                 },
-                sample = "+5 Kill Combo §6+3% §b✯ Magic Find")
+                sample = "+5 Kill Combo §6+3% §b✯ Magic Find",
+                title = "Kill combo gained")
+            rule("kill-combo-expired", RuleAction.HIDE,
+                "^Your Kill Combo has expired! You reached a (\\d+) Kill Combo!",
+                compact = { "§7Combo ended §8· §f${it[1]}" },
+                sample = "§cYour Kill Combo has expired! You reached a 30 Kill Combo!",
+                title = "Kill combo expired")
         } +
         rules(MOB_ABILITY) {
             rule("mob-ability", RuleAction.GREY,

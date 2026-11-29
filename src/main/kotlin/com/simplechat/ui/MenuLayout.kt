@@ -25,7 +25,9 @@ object MenuLayout {
     private val TAB_EXTRAS: Map<Tab, Map<Section, List<String>>> = mapOf(
         Tab.DUNGEONS to mapOf(Section.DUNGEONS to listOf("soloClass")),
         Tab.ECONOMY to mapOf(
-            Section.DROPS to listOf("rareDropStyle", "rareDropMagicFind"),
+            // Avec les règles qu'ils habillent, sous leur en-tête : régler la forme d'un drop
+            // rare en haut d'une page dont les drops rares sont au milieu ne parlait à personne.
+            Section.RARE_DROPS to listOf("rareDropStyle", "rareDropMagicFind"),
             Section.ECONOMY to listOf("bazaarItemsColor", "bazaarSalesColor")),
     )
     private val CATEGORY_EXTRAS: Map<Category, List<String>> = mapOf(

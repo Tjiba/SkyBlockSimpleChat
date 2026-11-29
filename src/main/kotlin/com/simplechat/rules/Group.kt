@@ -16,8 +16,11 @@ enum class Section(val title: String) {
     GENERAL("GENERAL"),
     WORLD("WORLD"),
     COMBAT("COMBAT"),
-    // Ce qu'on reçoit (items) d'un côté, ce qui bouge des coins de l'autre.
+    // Ce qu'on reçoit (items) d'un côté, ce qui bouge des coins de l'autre. Les drops rares et
+    // les gains d'XP ont leur en-tête : ce sont deux sujets qu'on vient régler pour eux-mêmes.
     DROPS("DROPS"),
+    RARE_DROPS("RARE DROPS"),
+    XP("XP"),
     ECONOMY("ECONOMY"),
     CRYSTAL_HOLLOWS("CRYSTAL HOLLOWS"),
     TORRHUS("TORRHUS"),

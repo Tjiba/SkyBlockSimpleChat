@@ -54,8 +54,18 @@ object Mining {
     val COMPACTOR = Group("mining-compactor", "Compactor drops", Category.SKYBLOCK, Section.GENERAL, RuleAction.COMPACT,
         description = "What your Compactor makes while mining — Hypixel's 'COMPACT!' shout, not this menu's COMPACT",
         tab = Tab.MINING)
+    // Id = celui de sa phrase du temps où elle vivait avec les récompenses : le réglage suit.
+    val PIGMEN = Group("redstone-pigmen", "Redstone Pigmen", Category.SKYBLOCK, Section.GENERAL, RuleAction.HIDE,
+        description = "The warning when you mine ores they guard",
+        tab = Tab.MINING)
 
     val rules =
+        rules(PIGMEN) {
+            rule("redstone-pigmen", RuleAction.HIDE,
+                "^The Redstone Pigmen are unhappy with you stealing their ores! Look out!$",
+                compact = { "§cRedstone Pigmen §7angry" },
+                sample = "§cThe Redstone Pigmen are unhappy with you stealing their ores! Look out!")
+        } +
         rules(COMPACTOR) {
             rule("compactor-found", RuleAction.COMPACT,
                 "^COMPACT! You found an? (.+?)!$",
