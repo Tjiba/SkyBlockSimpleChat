@@ -2,6 +2,21 @@
 
 All notable changes to Skyblock Simple Chat.
 
+## [1.13] - 2026-11-30
+
+### Fixed
+- The Tree Gift came back in full. Hypixel now tells it as a block — a bar, `TREE GIFT`, the share you cut, the rewards, then `BONUS GIFT` with its perk and what fell from the tree — where it used to be one line, so nothing matched it any more. The block is back to one line. It folds into `(xN)` on the gift alone, so a lucky swing no longer breaks the count of all the others: the line on screen is the gift that just happened, the counter keeps running under it. Everything the bonus gives is counted on hover with the rest of the session, and `/ssc treegift` lists it; only a legendary or better stays on the line, since a 10% perk drops all day and a Chameleon Shard does not. The one-line wording Hypixel used before is matched by the same rule: it is what SkyHanni rebuilds the block into, so the gift stays formatted either way without the player having a second setting to find. The rare drops SkyHanni lists under it (`- Chameleon`, `- A wild Phanpyre appeared!`) are attached to that gift, counted on hover like the rest. A rare drop whose tail reads `(+1 ✴ SkyHanni User Luck)` instead of a Magic Find is now compacted too.
+
+### Added
+- The `BESTIARY` block — a bar, the header, the mob and its new tier, five reward lines that only ever repeat that tier, sometimes a `BESTIARY MILESTONE`, then the closing bar — is merged into one line under `Bestiary milestones` in the Combat page. The mob, its tier, the SkyBlock XP and the milestone are kept on the line; the whole block, rewards included, goes to its hover, so nothing is lost. A blank line between an opening bar and its header no longer stays behind when a block is merged. SkyHanni folds the same block its own way, into a `BESTIARY <mob> <tier>` line preceded by a `BESTIARY MILESTONE` one: those two are merged into the same single line, so the format holds either way.
+- `Magic Find color` sits under `Prefix` and `Magic Find` in the RARE DROPS settings: the tail after the item takes the color you pick, dark grey as before by default, and the preview follows as you drag the picker.
+
+### Fixed
+- A collapsed group previewed its first rule even when that rule was hidden, so hiding ordinary rare drops left a struck-through line to speak for the two tiers that still show. It now previews a rule that still shows, and falls back to the struck line only when the whole group is hidden.
+
+### Changed
+- What another client mod says in its own name is left alone. A line carrying its signature — a `[SkyHanni]`, `[Skytils]` or `[NEU]` prefix, or the name written anywhere in the line, as in `(+1 ✴ SkyHanni User Luck)` — goes through untouched, rules and merged blocks alike. The signature only counts on a line the client injected itself: what comes from the server is the game, so a player who writes the name of a mod, or is called after one, changes nothing. Those lines hold what Hypixel never wrote: a drop's price, a counter, the mod's own luck. Several also repeat a Hypixel sentence word for word, and a rule that does not anchor to the start of the line was hiding their copy of it. The Wither Essence bonus rule is anchored on top of that.
+
 ## [1.12] - 2026-11-29
 
 ### Changed

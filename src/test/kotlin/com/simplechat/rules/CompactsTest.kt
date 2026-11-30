@@ -112,14 +112,23 @@ class CompactsTest {
             ChatRules.evaluate("§6§lFLOOR DROP! §fYou found Fig Log §7x512 §fon the ground!", c))
         assertEquals(Verdict.Replace("§6§lFLOOR DROP! §r§5Ancient Bark"),
             ChatRules.evaluate("§6§lFLOOR DROP! §fYou found §5Ancient Bark §fon the ground!", c))
+        // Le pavé d'un seul tenant : TreeGiftBlock le fusionne en jeu, la règle le rattrape ici.
         assertEquals(Verdict.Replace("§9Mangrove Tree Gift §8- §a100% §8| §e5 rewards"),
-            ChatRules.evaluate("§9Mangrove Tree Gift. §7You helped cut §a100.0% §7and gained §e5 rewards§a!", c))
+            ChatRules.evaluate("§a-----\n§2§lTREE GIFT\n§7You helped cut §a100.0% §7of the §9Mangrove Tree§7." +
+                "\n§e+5 rewards gained! §8(hover)", c))
         // Les couleurs suivent le message brut, pas une table écrite à la main.
         assertEquals(Verdict.Replace("§bHelix Tree Gift §8- §a86.8% §8| §e4 rewards"),
-            ChatRules.evaluate("§bHelix Tree Gift. §7You helped cut §a86.8% §7and gained §e4 rewards§a!", c))
+            ChatRules.evaluate("§2§lTREE GIFT\n§7You helped cut §a86.8% §7of the §bHelix Tree§7." +
+                "\n§e+4 rewards gained!", c))
         // Sous 10% de participation, Hypixel passe le pourcentage en rouge : le compact le garde.
+        // SkyHanni recolle le pavé en une ligne : la forme d'avant garde sa règle.
+        assertEquals(Verdict.Replace("§9Mangrove Tree Gift §8- §a100% §8| §e5 rewards"),
+            ChatRules.evaluate("§9Mangrove Tree Gift. §7You helped cut §a100.0% §7and gained §e5 rewards§a!", c))
+        // Le bonus ne passe pas sur la ligne du gift : il a son propre sort.
         assertEquals(Verdict.Replace("§dFig Tree Gift §8- §c9.8% §8| §e0 rewards"),
-            ChatRules.evaluate("§dFig Tree Gift. §7You helped cut §c9.8% §7and gained §e0 rewards§a!", c))
+            ChatRules.evaluate("§2§lTREE GIFT\n§7You helped cut §c9.8% §7of the §dFig Tree§7." +
+                "\n§e+0 rewards gained! §8(hover)\n§d§lBONUS GIFT\n§dStretching Sticks (10%)" +
+                "\n§7A §dPhanflare §7fell from the Tree!", c))
     }
 
     @Test fun `beeheemoth compacted`() {

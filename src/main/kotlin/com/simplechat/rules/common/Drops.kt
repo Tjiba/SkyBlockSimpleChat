@@ -58,11 +58,13 @@ object Drops {
             RareDropStyle.FULL -> gold + "§l" +
                 when (tier) { 3 -> "CRAZY RARE!"; 2 -> "VERY RARE!"; else -> "RARE DROP!" } + " §r"
         }
+        // La queue a sa propre couleur : elle suit l'objet sans lui disputer la ligne.
+        val tail = "§#%06X".format(m.cfg.rareDropMagicFindColor and 0xFFFFFF)
         val mf = if (m[2].isEmpty()) "" else when (m.cfg.rareDropMagicFind) {
             MagicFindStyle.OFF -> ""
             // Le symbole qu'Hypixel emploie lui-même pour le Magic Find.
-            MagicFindStyle.STAR -> " §8(+${m[2]}✯)"
-            MagicFindStyle.TEXT -> " §8(+${m[2]} Magic Find)"
+            MagicFindStyle.STAR -> " $tail(+${m[2]}✯)"
+            MagicFindStyle.TEXT -> " $tail(+${m[2]} Magic Find)"
         }
         return head + Fmt.rawSpan(m.raw, m[1]) + mf
     }
@@ -76,7 +78,7 @@ object Drops {
             sample = "§dESSENCE! §fTimo §dfound 3 Wither Essence!",
             title = "Essence found")
         rule("wither-essence-bonus", RuleAction.HIDE,
-            " found a Wither Essence! Everyone gains an extra essence!",
+            "^.+ found a Wither Essence! Everyone gains an extra essence!$",
             compact = { "§d+1 Wither Essence" },
             sample = "§dTimo found a Wither Essence! Everyone gains an extra essence!",
             title = "Wither Essence bonus")

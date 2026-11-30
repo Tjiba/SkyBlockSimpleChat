@@ -243,19 +243,26 @@ public abstract class ChatHudMixin implements IHscChat {
         if (hsc$lastBlank != null && com.simplechat.PickupStash.INSTANCE.trimsPadding(clean, cfg)) {
             hsc$removeLine(hsc$lastBlank, 1);
         }
+        String blank = hsc$lastBlank;
         hsc$lastBlank = null;
         String separator = hsc$lastSeparator;
-        hsc$lastSeparator = null;
+        // Une ligne vide entre la barre et l'en-tête : la barre reste candidate le temps de la
+        // traverser, sinon le pavé du Bestiary laisserait son ouverture derrière lui.
+        if (!clean.isEmpty()) hsc$lastSeparator = null;
         // Le séparateur appartient au résumé seulement si son en-tête arrive juste après.
         if (separator != null && (com.simplechat.SafariSummary.INSTANCE.trimsOpening(clean, cfg)
+                || com.simplechat.TreeGiftBlock.INSTANCE.trimsOpening(clean, cfg)
                 || com.simplechat.MiningSummary.INSTANCE.trimsOpening(clean, cfg)
+                || com.simplechat.BestiaryBlock.INSTANCE.trimsOpening(clean, cfg)
                 || com.simplechat.LilySummary.INSTANCE.trimsOpening(clean, cfg))) {
+            if (blank != null) hsc$removeLine(blank, 1);
             hsc$removeLine(separator, 1);
         }
         if (warned && clean.isEmpty()) { ci.cancel(); return; }
         com.simplechat.TrophyTotals.INSTANCE.record(clean);
         // Un filtre personnel masque avant les lots pour ne pas réintroduire le texte dans un résumé.
         String giftTotals = hsc$treeGiftTotals(clean, legacy, original);
+        if (giftTotals != null) com.simplechat.TreeGiftBlock.INSTANCE.hold(giftTotals);
         com.simplechat.engine.PersonalRule personal = null;
         if (cfg.getMasterEnabled()) {
             for (com.simplechat.engine.PersonalRule rule : cfg.getPersonalRules()) {
@@ -266,18 +273,33 @@ public abstract class ChatHudMixin implements IHscChat {
             com.simplechat.Debug.logHidden("personal filter", legacy);
             ci.cancel(); return;
         }
-        Verdict v = com.simplechat.SafariSummary.INSTANCE.process(clean, cfg);
-        if (v == null) v = com.simplechat.LilySummary.INSTANCE.process(clean, cfg);
+        // Un message signé par un autre mod ne nourrit aucun de nos pavés et garde son texte :
+        // il n'est pas du jeu. La signature ne vaut que sur une ligne injectée côté client — ce qui
+        // vient du serveur reste du jeu, même quand un joueur y écrit le nom d'un mod.
+        boolean foreign = source == GuiMessageSource.SYSTEM_CLIENT && ChatRules.INSTANCE.isForeign(clean);
+        Verdict v = foreign ? null : com.simplechat.TreeGiftBlock.INSTANCE.process(clean, legacy, cfg);
+        // Le pavé sort sur sa barre de fin : la barre ne dit rien du gift, ni son texte ni son
+        // survol. La ligne se replie donc sur le gift seul — le bonus en est tenu à l'écart pour
+        // que le (xN) continue de compter — et emporte le cumul de session mis de côté.
+        String gift = null;
+        if (v instanceof Verdict.Replace) {
+            gift = com.simplechat.TreeGiftBlock.INSTANCE.takeKey();
+            String totals = com.simplechat.TreeGiftBlock.INSTANCE.takeHeld();
+            if (totals != null) giftTotals = totals;
+        }
+        if (v == null && !foreign) v = com.simplechat.SafariSummary.INSTANCE.process(clean, cfg);
+        if (v == null && !foreign) v = com.simplechat.LilySummary.INSTANCE.process(clean, cfg);
+        if (v == null && !foreign) v = com.simplechat.BestiaryBlock.INSTANCE.process(clean, legacy, cfg);
         // Le pavé de coffre se reconnaît à la couleur de ses barres : il lui faut le brut.
-        if (v == null) v = com.simplechat.MiningSummary.INSTANCE.process(clean, legacy, cfg);
-        if (v == null) v = com.simplechat.PickupStash.INSTANCE.process(clean, cfg, legacy);
-        if (v == null) v = com.simplechat.HoppityCompact.INSTANCE.process(clean, cfg.getSkyblockEnabled() && cfg.getCompactHoppity());
+        if (v == null && !foreign) v = com.simplechat.MiningSummary.INSTANCE.process(clean, legacy, cfg);
+        if (v == null && !foreign) v = com.simplechat.PickupStash.INSTANCE.process(clean, cfg, legacy);
+        if (v == null && !foreign) v = com.simplechat.HoppityCompact.INSTANCE.process(clean, cfg.getSkyblockEnabled() && cfg.getCompactHoppity());
         // Avant le registre : le début de quête slayer attend sa ligne d'objectif pour être nommé.
-        if (v == null) v = com.simplechat.rules.common.Slayer.INSTANCE.process(clean, cfg);
+        if (v == null && !foreign) v = com.simplechat.rules.common.Slayer.INSTANCE.process(clean, cfg);
         boolean summarized = v != null;
-        if (v == null) v = ChatRules.INSTANCE.evaluate(legacy, cfg);
+        if (v == null) v = foreign ? com.simplechat.engine.Verdict.Pass.INSTANCE : ChatRules.INSTANCE.evaluate(legacy, cfg);
         // Après les règles : c'est leur verdict qui dit si le joueur veut voir ses ordres Bazaar.
-        Verdict batch = com.simplechat.BazaarSummary.INSTANCE.process(clean, legacy, v, cfg);
+        Verdict batch = foreign ? null : com.simplechat.BazaarSummary.INSTANCE.process(clean, legacy, v, cfg);
         if (batch != null) v = batch;
 
         // Seule la ligne cliquable de l'Abiphone échappe au masquage de sa sonnerie.
@@ -313,14 +335,16 @@ public abstract class ChatHudMixin implements IHscChat {
 
         // #3 : collapse intelligent (normalise les nombres) pour les messages système reformatés.
         boolean smart = cfg.getSmartCollapse() && (v instanceof Verdict.Replace);
-        String key = smart ? ChatRules.INSTANCE.collapseKey(clean) : clean;
+        String collapsed = gift != null ? gift : clean;
+        String key = smart ? ChatRules.INSTANCE.collapseKey(collapsed) : collapsed;
         boolean system = channel == com.simplechat.engine.Channel.SYSTEM;
         // Les lignes d'un pavé doivent rester à leur place ; les gains d'XP restent distincts.
         boolean groupable = !system || (com.simplechat.rules.Fmt.INSTANCE.indent(legacy).isEmpty()
                 && !com.simplechat.rules.common.Drops.INSTANCE.isSkyblockXp(clean)
                 && !com.simplechat.SafariSummary.INSTANCE.isUpdating()
                 && !com.simplechat.MiningSummary.INSTANCE.isUpdating()
-                && !com.simplechat.LilySummary.INSTANCE.isUpdating());
+                && !com.simplechat.LilySummary.INSTANCE.isUpdating()
+                && !com.simplechat.BestiaryBlock.INSTANCE.isUpdating());
         Component base;
         if (v instanceof Verdict.Segments sv) {
             base = buildSegs(sv.getSegs());
@@ -365,6 +389,8 @@ public abstract class ChatHudMixin implements IHscChat {
         if (chest != null) hsc$removeLine(chest, Integer.MAX_VALUE);
         String lily = com.simplechat.LilySummary.INSTANCE.stale();
         if (lily != null) hsc$removeLine(lily, Integer.MAX_VALUE);
+        String bestiary = com.simplechat.BestiaryBlock.INSTANCE.stale();
+        if (bestiary != null) hsc$removeLine(bestiary, Integer.MAX_VALUE);
 
         Collapse.Seen seen = cfg.getGroupRepeats() && groupable ? Collapse.INSTANCE.seen(key) : null;
 
@@ -388,19 +414,22 @@ public abstract class ChatHudMixin implements IHscChat {
         // sinon les autres mods injectant sur addMessage traitent chaque ligne en double.
         if (untouched && !cfg.getShowTimestamps()) {
             if (key.isEmpty()) hsc$lastBlank = base.getString();
-            if (com.simplechat.SafariSummary.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))) {
+            if (com.simplechat.SafariSummary.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))
+                    || com.simplechat.TreeGiftBlock.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))) {
                 hsc$lastSeparator = base.getString();
             }
             if (groupable) Collapse.INSTANCE.remember(key, base.getString(), 1);
             com.simplechat.SafariSummary.INSTANCE.displayed(base.getString());
             com.simplechat.MiningSummary.INSTANCE.displayed(base.getString());
             com.simplechat.LilySummary.INSTANCE.displayed(base.getString());
+            com.simplechat.BestiaryBlock.INSTANCE.displayed(base.getString());
             return;
         }
 
         Component disp = withTimestamp(base, cfg);
         if (key.isEmpty()) hsc$lastBlank = disp.getString();
-        if (com.simplechat.SafariSummary.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))) {
+        if (com.simplechat.SafariSummary.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))
+                    || com.simplechat.TreeGiftBlock.INSTANCE.isSeparator(ChatRules.INSTANCE.clean(base.getString()))) {
             hsc$lastSeparator = disp.getString();
         }
         if (groupable) Collapse.INSTANCE.remember(key, disp.getString(), 1);
@@ -411,6 +440,7 @@ public abstract class ChatHudMixin implements IHscChat {
         com.simplechat.SafariSummary.INSTANCE.displayed(disp.getString());
         com.simplechat.MiningSummary.INSTANCE.displayed(disp.getString());
         com.simplechat.LilySummary.INSTANCE.displayed(disp.getString());
+        com.simplechat.BestiaryBlock.INSTANCE.displayed(disp.getString());
         reAdd(disp, sig, src, tag, ci);
     }
 
@@ -481,9 +511,10 @@ public abstract class ChatHudMixin implements IHscChat {
      *  d'un seul gift est déjà résumé par la ligne, le survol ne sert qu'au cumul. */
     private static Component hsc$withHover(Component compact, Component original, String totals) {
         if (compact.getStyle().getHoverEvent() != null) return compact;
-        net.minecraft.network.chat.HoverEvent hover = hsc$hoverOf(original);
+        net.minecraft.network.chat.HoverEvent hover = totals != null
+                ? new net.minecraft.network.chat.HoverEvent.ShowText(build(totals))
+                : hsc$hoverOf(original);
         if (hover == null) return compact;
-        if (totals != null) hover = new net.minecraft.network.chat.HoverEvent.ShowText(build(totals));
         final net.minecraft.network.chat.HoverEvent h = hover;
         return Component.empty().append(compact).withStyle(s -> s.withHoverEvent(h));
     }

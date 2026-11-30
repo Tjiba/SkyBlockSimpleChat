@@ -163,6 +163,17 @@ class PreviewTest {
             lines.map { it.owners })
     }
 
+    // Un groupe replié ne montre qu'un exemple : il doit être d'un palier qui sort encore, sinon
+    // masquer les drops ordinaires laisse une ligne barrée pour parler des deux autres.
+    @Test fun `a collapsed group previews a tier that still shows`() {
+        val cfg = RuleConfig.DEFAULT.copy(actions = mapOf("rare-drop" to RuleAction.HIDE))
+        val lines = Preview.forSettings(cfg, "SkyBlock", listOf("rareDrop"), Int.MAX_VALUE)
+            .filter { it.segs.isNotEmpty() }
+        val text = lines.joinToString(" / ") { l -> l.segs.joinToString("") { it.text } }
+        assert(lines.none { l -> l.segs.all { it.strikethrough } }) { "aperçu barré — $text" }
+        assert(text.contains("Revenant Viscera")) { "palier visible absent — $text" }
+    }
+
     // Seule, elle n'a personne à qui s'accrocher : elle emprunte une phrase, sinon la page
     // de recherche montrerait un réglage sans exemple.
     @Test fun `a dressing setting alone still borrows a line`() {

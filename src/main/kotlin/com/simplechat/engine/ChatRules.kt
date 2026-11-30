@@ -29,6 +29,13 @@ object ChatRules {
      *  "hit 3 for 2,200 damage" et "hit 4 for 999 damage" en une seule ligne comptée. */
     fun collapseKey(clean: String): String = NUMBERS.matcher(clean).replaceAll("#")
 
+    // La signature d'un autre mod client : son préfixe, ou son nom glissé dans la ligne — SkyHanni
+    // signe jusqu'à ses queues de message ("+1 ✴ SkyHanni User Luck"). Les noms courts (NEU, Odin)
+    // ne comptent qu'en préfixe : ce sont des mots qu'une phrase du jeu peut contenir.
+    private val FOREIGN = Pattern.compile(
+        "SkyHanni|Skytils|NotEnoughUpdates|ChatTriggers|^\\[(?:NEU|Odin|SBE|Patcher)] ",
+        Pattern.CASE_INSENSITIVE)
+
     // Jamais touché : MP + co-op.
     private val HARD_PASS = Pattern.compile("^(Co-op) > .*|^(From|To) .+", Pattern.DOTALL)
 
@@ -67,6 +74,10 @@ object ChatRules {
         CH_PUBLIC.matcher(clean).find() && !CH_SPEAKER.matcher(clean).find() -> Channel.PUBLIC
         else -> Channel.SYSTEM
     }
+
+    /** La ligne porte la signature d'un autre mod client. À ne croire que sur un message injecté
+     *  côté client : ce qui vient du serveur est du jeu, même si un joueur y écrit "skyhanni". */
+    fun isForeign(clean: String): Boolean = FOREIGN.matcher(clean).find()
 
     fun evaluate(raw: String, cfg: RuleConfig): Verdict {
         if (!cfg.masterEnabled) return Verdict.Pass

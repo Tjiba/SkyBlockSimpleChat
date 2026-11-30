@@ -14,6 +14,8 @@ class TreeGiftTotalsTest {
     @BeforeEach fun clear() = TreeGiftTotals.reset()
 
     @Test fun `the tree names the total`() {
+        assertEquals("Fig", TreeGiftTotals.tree("TREE GIFT You helped cut 100.0% of the Fig Tree. +5 rewards gained!"))
+        // SkyHanni recolle le pavé dans la forme d'avant : elle nomme l'arbre, elle aussi.
         assertEquals("Fig", TreeGiftTotals.tree("Fig Tree Gift. You helped cut 100.0% and gained 5 rewards!"))
         assertNull(TreeGiftTotals.tree("FLOOR DROP! You found Fig Log x512 on the ground!"))
     }

@@ -22,7 +22,7 @@ object Dungeons {
         rule("mort-dialog", RuleAction.HIDE,
             "^(?:\\[(?:BOSS|NPC)] )?(?:Master )?Mort: .+",
             compact = { untag(it.raw) },
-            sample = "§6Master Mort: Good luck in there!",
+            sample = "§6[NPC] Master Mort§f: Good luck in there!",
             title = "Mort dialog")
         // Le Watcher et les boss d'étage n'existent que dans les Catacombes : leur réplique tient à
         // ce réglage-ci, tagée « [BOSS] » ou nue. Sans ça, c'est « Boss messages » (Combat) qui
@@ -30,17 +30,17 @@ object Dungeons {
         rule("watcher-dialog", RuleAction.HIDE,
             "^(?:\\[(?:BOSS|NPC)] )?The Watcher: .+",
             compact = { untag(it.raw) },
-            sample = "§cThe Watcher§f: Go, fight!",
+            sample = "§c[BOSS] The Watcher§f: Go, fight!",
             title = "The Watcher dialog")
         rule("boss-dialog", RuleAction.HIDE,
             "^(?:\\[(?:BOSS|NPC)] )?(?:${ChatRules.FLOOR_BOSSES}): .+",
             compact = { untag(it.raw) },
-            sample = "§cBonzo§f: Sike",
+            sample = "§c[BOSS] Bonzo§f: Sike",
             title = "Boss dialog")
         rule("fairy-dialog", RuleAction.HIDE,
             ".+ the Fairy: .+",
             compact = { untag(it.raw) },
-            sample = "§dFairy the Fairy: Good luck!",
+            sample = "§d[NPC] Fairy the Fairy§f: Good luck!",
             title = "Fairy dialog")
     }
 

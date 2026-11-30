@@ -119,7 +119,7 @@ object Mining {
         } +
         rules(SKY_MALL) {
             // Seule la ligne du buff porte une information : les deux autres se replient dessus.
-            rule("sky-mall-new-day", RuleAction.COMPACT,
+            rule("sky-mall-new-day", RuleAction.HIDE,
                 "^New day! Your Sky Mall buff changed!",
                 compact = { "" },
                 sample = "§bNew day! §r§eYour §r§2Sky Mall §r§ebuff changed!",
@@ -130,7 +130,7 @@ object Mining {
                 compact = { "§2☀ Sky Mall §8· ${Fmt.rawSpan(it.raw, it[1], "§a")}" },
                 sample = "§eNew buff: §r§aGain §r§6+20% Mining Speed§r§a.",
                 title = "Buff of the day")
-            rule("sky-mall-toggle", RuleAction.COMPACT,
+            rule("sky-mall-toggle", RuleAction.HIDE,
                 "^You can disable this messaging by toggling Sky Mall in your /hotm!",
                 compact = { "" },
                 sample = "§8§oYou can disable this messaging by toggling Sky Mall in your /hotm!",

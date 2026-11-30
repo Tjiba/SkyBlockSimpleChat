@@ -42,6 +42,31 @@ class RegistryTest {
         }
     }
 
+    // L'aperçu rend le choix du menu : un COMPACT qui ressort mot pour mot le message d'origine
+    // laisse croire que le réglage ne sert à rien. Soit la version courte change la phrase, soit
+    // la règle n'a pas de compact et son menu ne le propose pas.
+    @Test fun `une version courte change la phrase`() {
+        for (rule in Registry.rules) {
+            if (rule.compact == null) continue
+            val clean = ChatRules.clean(rule.sample)
+            val short = ChatRules.clean(rule.shortSample!!)
+            assertTrue(short != clean, "${rule.id} : sa version courte est identique à la phrase")
+        }
+    }
+
+    // Une version courte absente ou vide ne laisse que OFF / GREY / HIDE dans le menu : un
+    // défaut compact n'y serait jamais sélectionnable.
+    @Test fun `aucun défaut compact sans version courte affichée`() {
+        val groups = Registry.groups.filter { group ->
+            group.default.orPlain() != group.default &&
+                Registry.byGroup[group].orEmpty().none { !it.shortSample.isNullOrEmpty() }
+        }.map { it.id }
+        assertTrue(groups.isEmpty(), "groupes au défaut compact sans version courte : $groups")
+        val rules = Registry.rules
+            .filter { it.shortSample.isNullOrEmpty() && it.default.orPlain() != it.default }.map { it.id }
+        assertTrue(rules.isEmpty(), "règles au défaut compact sans version courte : $rules")
+    }
+
     @Test fun `aucune règle n'est étouffée par une règle placée avant elle`() {
         for ((i, rule) in Registry.rules.withIndex()) {
             val clean = ChatRules.clean(rule.sample)

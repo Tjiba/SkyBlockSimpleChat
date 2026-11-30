@@ -81,19 +81,26 @@ object Preview {
     private val BORROWED: Map<String, List<String>> = mapOf(
         "rareDropStyle" to listOf("rare-drop", "rare-drop-very", "rare-drop-crazy"),
         "rareDropMagicFind" to listOf("rare-drop", "rare-drop-very", "rare-drop-crazy"),
+        "rareDropMagicFindColor" to listOf("rare-drop", "rare-drop-very", "rare-drop-crazy"),
         "bazaarSalesColor" to listOf(BazaarSummary.SETTING),
     )
 
     private val ruleById: Map<String, Rule> = Registry.rules.associateBy { it.id }
 
     /**
+     * Les phrases qui se voient encore, ou toutes si elles sont toutes masquées : un aperçu
+     * entièrement barré ne dit plus à quoi ressemble la ligne qu'on règle.
+     */
+    private fun shown(cfg: RuleConfig, ids: List<String>): List<String> =
+        ids.filter { ruleById[it]?.let { rule -> Registry.actionOf(rule, cfg) } != RuleAction.HIDE }
+            .ifEmpty { ids }
+
+    /**
      * La première phrase habillée qui se voit encore. Masquer les drops ordinaires et garder les
      * VERY / CRAZY sortait un aperçu barré pour les deux réglages de forme : ils avaient l'air
      * morts alors qu'ils habillent toujours les paliers restants.
      */
-    private fun borrowed(cfg: RuleConfig, ids: List<String>): String =
-        ids.firstOrNull { ruleById[it]?.let { rule -> Registry.actionOf(rule, cfg) } != RuleAction.HIDE }
-            ?: ids.first()
+    private fun borrowed(cfg: RuleConfig, ids: List<String>): String = shown(cfg, ids).first()
 
     /** Phrase d'exemple d'un réglage qui n'a ni règle ni ligne toute faite. */
     private val OWN_SAMPLE: Map<String, String> = mapOf(
@@ -106,22 +113,18 @@ object Preview {
     private val ownerByRule: Map<String, String> = Registry.rules.associate { it.id to it.group.id }
 
     /**
-     * Groupes qu'on ne peut pas déplier : l'aperçu est le seul endroit où voir tout ce qu'ils
-     * couvrent. Les phrases qui ne produisent rien en sont exclues — celles laissées intactes
-     * (OFF) et celles qui disparaissent toujours (compact vide).
+     * Groupes qu'on ne peut pas déplier, et les règles dont l'aperçu parle pour eux : c'est le
+     * seul endroit où voir tout ce qu'ils couvrent. Les phrases qui ne produisent rien en sont
+     * exclues — celles laissées intactes (OFF) et celles qui disparaissent toujours (compact vide).
      */
-    private val wholePhrases: Map<String, List<String>> = Registry.groups.filterNot { it.split }
+    private val wholeRules: Map<String, List<String>> = Registry.groups.filterNot { it.split }
         .associate { group ->
             group.id to Registry.byGroup[group].orEmpty()
-                .filter { it.default != RuleAction.OFF && !alwaysGone(it) }.map { it.sample }
+                .filter { it.default != RuleAction.OFF && !alwaysGone(it) }.map { it.id }
         }
 
     /** Une phrase dont le compact est vide n'a pas d'aperçu : elle n'apparaît jamais en jeu. */
-    private fun alwaysGone(rule: Rule): Boolean {
-        val compact = rule.compact ?: return false
-        val m = rule.match(ChatRules.clean(rule.sample), rule.sample) ?: return false
-        return compact(m).isEmpty()
-    }
+    private fun alwaysGone(rule: Rule): Boolean = rule.shortSample?.isEmpty() == true
 
     /**
      * Un bloc par réglage affiché : les phrases d'un même groupe déplié forment un seul bloc,
@@ -187,10 +190,13 @@ object Preview {
             }
             flush()
             val ruleIds = ruleIdsByGroup[id] ?: continue
-            // Groupe déplié : ce sont ses phrases qui parlent, pas lui.
+            // Groupe déplié : ce sont ses phrases qui parlent, pas lui. Replié, il en montre une,
+            // et c'est une qui se voit : masquer les drops ordinaires laissait la ligne du groupe
+            // barrée alors que les paliers rares, eux, sortaient toujours.
             if (ruleIds.none { it in listed }) blocks.add(msgs(
-                wholePhrases[id]?.takeIf { it.isNotEmpty() }
-                    ?: listOf(sampleByRule.getValue(ruleIds.first())), owners(rawId)))
+                wholeRules[id]?.takeIf { it.isNotEmpty() }?.let { shown(cfg, it) }
+                    ?.map { sampleByRule.getValue(it) }
+                    ?: listOf(sampleByRule.getValue(borrowed(cfg, ruleIds))), owners(rawId)))
         }
         flush()
         return blocks

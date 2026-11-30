@@ -24,6 +24,9 @@ object Combat {
     val PLAYER_DEATH = Group("playerDeath", "Player deaths", Category.SKYBLOCK, Section.COMBAT, RuleAction.GREY,
         description = "'☠ Player was killed by …' — other players only, yours stays",
         tab = Tab.COMBAT)
+    val BESTIARY = Group("bestiary", "Bestiary milestones", Category.SKYBLOCK, Section.COMBAT, RuleAction.COMPACT,
+        description = "The BESTIARY block, merged into one line",
+        tab = Tab.COMBAT)
     val COMBAT_HEAL = Group("combat", "Combat / heal", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
         description = "Damage taken, healing, buffs, tethers, orbs",
         tab = Tab.COMBAT)
@@ -32,6 +35,14 @@ object Combat {
     private val SPACES = Regex("\\s+")
 
     val rules =
+        rules(BESTIARY) {
+            // Jamais atteinte en jeu : BestiaryBlock tranche avant. Elle existe pour le réglage
+            // et pour montrer dans l'aperçu ce que la fusion produit.
+            rule("bestiary-block", RuleAction.COMPACT,
+                "^BESTIARY$",
+                compact = { "§6§lBESTIARY §r§bDropship §73 §8➡ §b4 §8· §b+1 SkyBlock XP §8· §6Milestone §e366" },
+                sample = "§f §6§lBESTIARY")
+        } +
         rules(BOSS) {
             // Arachne et compagnie parlent tagées « [BOSS] » ou nues selon les cas : les deux comptent.
             // Les boss d'étage des Catacombes ont leur propre réglage, côté Dungeons.

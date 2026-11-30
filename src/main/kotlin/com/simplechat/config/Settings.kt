@@ -231,6 +231,10 @@ object SkyBlockCleanup : HscCategory("SkyBlock") {
         name = "Magic Find"
         description = "What stays after the item. OFF = nothing · STAR = '(+152✯)' · TEXT = '(+152 Magic Find)'"
     }
+    var rareDropMagicFindColor by color(Color(0x555555).rgb) {
+        name = "Magic Find color"
+        description = "Color of that tail. Dark grey by default: it trails the item without competing with it"
+    }
     var hoppity by boolean(true) {
         name = "Compact Hoppity rabbits"
         description = "Merge 'You found X' + 'New/Duplicate Rabbit!' into one short line"

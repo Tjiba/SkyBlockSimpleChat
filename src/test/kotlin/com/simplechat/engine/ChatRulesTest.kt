@@ -3,6 +3,8 @@ package com.simplechat.engine
 import com.simplechat.HoppityCompact
 import com.simplechat.config.RuleConfig
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ChatRulesTest {
@@ -349,6 +351,27 @@ class ChatRulesTest {
         assertEquals("§9Foo: ecris sur discord",
             ChatRules.stripDiscordWarning(
                 "§9Foo: ecris sur discord §r§9Please be mindful of Discord links in chat as they may pose a security risk"))
+    }
+
+    /** Un autre mod parle pour lui, pas pour le jeu : il ajoute ce qu'Hypixel n'écrit pas — prix
+     *  d'un drop, compteur, sa propre chance — et reprend parfois une phrase du jeu mot pour mot,
+     *  qu'une règle non ancrée masquerait. Le mixin ne croit la signature que sur une ligne
+     *  injectée côté client : ici on ne teste que la reconnaissance. */
+    @Test fun `another mod signs its own messages`() {
+        assertTrue(ChatRules.isForeign("[SkyHanni] Timo found a Wither Essence! Everyone gains an extra essence!"))
+        assertTrue(ChatRules.isForeign("[NEU] Spawned your Turtle companion!"))
+        // La signature peut être en queue de ligne : le drop garde alors son prix et sa chance.
+        assertTrue(ChatRules.isForeign("RARE DROP! Smoldering Boots (+1 ✴ SkyHanni User Luck)"))
+        assertFalse(ChatRules.isForeign("Timo found a Wither Essence! Everyone gains an extra essence!"))
+    }
+
+    // Le serveur reste le serveur : le texte seul ne fait pas d'un message d'Hypixel celui d'un mod.
+    @Test fun `a message from the game is still formatted`() {
+        assertEquals(Verdict.Hide,
+            ChatRules.evaluate("§dTimo found a Wither Essence! Everyone gains an extra essence!", cfg))
+        // Même un joueur qui s'appelle comme le mod : c'est le serveur qui parle, la règle s'applique.
+        assertEquals(Verdict.Hide,
+            ChatRules.evaluate("§dskyhanni found a Wither Essence! Everyone gains an extra essence!", cfg))
     }
 
     @Test fun `discord warning strip leaves unrelated message intact`() {

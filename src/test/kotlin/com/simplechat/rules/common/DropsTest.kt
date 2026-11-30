@@ -60,7 +60,7 @@ class DropsTest {
     // Le Magic Find est optionnel : il vaut la même chose à chaque drop, mais certains le suivent.
     @Test fun `magic find comes back when asked`() {
         val c = cfg.copy(rareDropMagicFind = MagicFindStyle.STAR)
-        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§9Enchanted Rotten Flesh §8(+130✯)"),
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§9Enchanted Rotten Flesh §#555555(+130✯)"),
             ChatRules.evaluate("§6§lRARE DROP! §r§9Enchanted Rotten Flesh §r§b(+130 Magic Find)", c))
         // Un drop qui n'en porte pas ne gagne pas de parenthèses vides.
         assertEquals(Verdict.Replace("§6§lRARE DROP! §r§9Hunk of Blue Ice"),
@@ -83,7 +83,7 @@ class DropsTest {
         val c = cfg.copy(rareDropStyle = RareDropStyle.ITEM)
         assertEquals(Verdict.Replace("§9Enchanted Rotten Flesh"),
             ChatRules.evaluate("§6§lRARE DROP! §r§9Enchanted Rotten Flesh §r§b(+130 Magic Find)", c))
-        assertEquals(Verdict.Replace("§9Revenant Viscera §8(+95✯)"),
+        assertEquals(Verdict.Replace("§9Revenant Viscera §#555555(+95✯)"),
             ChatRules.evaluate("§6§lVERY RARE DROP! §r§9(Revenant Viscera) §r§b(+95 Magic Find)",
                 c.copy(rareDropMagicFind = MagicFindStyle.STAR)))
     }
@@ -92,7 +92,7 @@ class DropsTest {
     @Test fun `by default a drop is a plus, its item and its magic find`() {
         assertEquals(RareDropStyle.SHORT, RuleConfig.DEFAULT.rareDropStyle)
         assertEquals(MagicFindStyle.STAR, RuleConfig.DEFAULT.rareDropMagicFind)
-        assertEquals(Verdict.Replace("§6+ §r§9Enchanted Rotten Flesh §8(+130✯)"),
+        assertEquals(Verdict.Replace("§6+ §r§9Enchanted Rotten Flesh §#555555(+130✯)"),
             ChatRules.evaluate("§6§lRARE DROP! §r§9Enchanted Rotten Flesh §r§b(+130 Magic Find)",
                 RuleConfig.DEFAULT.copy(actions = mapOf("rare-drop" to RuleAction.COMPACT))))
     }
@@ -101,9 +101,9 @@ class DropsTest {
     // Les logs l'avaient perdu, d'où un pattern qui ratait le Magic Find et mangeait sa parenthèse.
     @Test fun `the in-game magic find glyph is handled`() {
         val c = cfg.copy(rareDropMagicFind = MagicFindStyle.STAR)
-        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aSword of Bad Health §8(+152✯)"),
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aSword of Bad Health §#555555(+152✯)"),
             ChatRules.evaluate("§6§lRARE DROP! §r§aSword of Bad Health §b(+152✯ Magic Find)", c))
-        assertEquals(Verdict.Replace("§6§lVERY RARE! §r§9Revenant Viscera §8(+95✯)"),
+        assertEquals(Verdict.Replace("§6§lVERY RARE! §r§9Revenant Viscera §#555555(+95✯)"),
             ChatRules.evaluate("§6§lVERY RARE DROP! §r§9(Revenant Viscera) §b(+95✯ Magic Find)", c))
     }
 
@@ -128,10 +128,20 @@ class DropsTest {
         val raw = "§6§lRARE DROP! §r§aEnchanted String §b(+134✯ Magic Find)"
         assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String"),
             ChatRules.evaluate(raw, cfg.copy(rareDropMagicFind = MagicFindStyle.OFF)))
-        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §8(+134✯)"),
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §#555555(+134✯)"),
             ChatRules.evaluate(raw, cfg.copy(rareDropMagicFind = MagicFindStyle.STAR)))
-        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §8(+134 Magic Find)"),
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §#555555(+134 Magic Find)"),
             ChatRules.evaluate(raw, cfg.copy(rareDropMagicFind = MagicFindStyle.TEXT)))
+    }
+
+    // La queue du Magic Find prend la couleur choisie, forme courte comme longue.
+    @Test fun `the magic find tail takes the chosen color`() {
+        val raw = "§6§lRARE DROP! §r§aEnchanted String §b(+134✳ Magic Find)"
+        val c = cfg.copy(rareDropMagicFind = MagicFindStyle.STAR, rareDropMagicFindColor = 0x55FFFF)
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §#55FFFF(+134✯)"),
+            ChatRules.evaluate(raw, c))
+        assertEquals(Verdict.Replace("§6§lRARE DROP! §r§aEnchanted String §#55FFFF(+134 Magic Find)"),
+            ChatRules.evaluate(raw, c.copy(rareDropMagicFind = MagicFindStyle.TEXT)))
     }
 
     // Un palier par réglage : masquer les drops ordinaires ne touche pas aux VERY et CRAZY.

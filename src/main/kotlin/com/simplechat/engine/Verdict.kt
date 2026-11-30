@@ -15,7 +15,22 @@ sealed interface Verdict {
 }
 
 /** Action configurable par règle. Le collapse des répétitions est global (pas une action). */
-enum class RuleAction { OFF, GREY, COMPACT, COMPACT_GREY, HIDE }
+enum class RuleAction {
+    OFF, GREY, COMPACT, COMPACT_GREY, HIDE;
+
+    /** L'équivalent sans compact : une règle qui n'a pas de version courte rend COMPACT
+     *  identique à OFF et COMPACT_GREY identique à GREY. */
+    fun orPlain(): RuleAction = when (this) {
+        COMPACT -> OFF
+        COMPACT_GREY -> GREY
+        else -> this
+    }
+
+    companion object {
+        /** Ce que propose une règle sans version courte : les deux modes compacts n'y changeraient rien. */
+        val PLAIN = listOf(OFF, GREY, HIDE)
+    }
+}
 
 /** Segment de texte coloré/formaté produit par LegacyText, consommé par le mixin. */
 data class Seg(

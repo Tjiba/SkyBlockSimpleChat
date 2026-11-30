@@ -1,6 +1,7 @@
 package com.simplechat.rules
 
 import com.simplechat.config.RuleConfig
+import com.simplechat.engine.ChatRules
 import com.simplechat.engine.RuleAction
 import java.util.regex.Matcher
 import java.util.regex.Pattern
@@ -28,6 +29,14 @@ class Rule(
     val sample: String,
     val title: String?,
 ) {
+    /** Ce que la version courte donne sur [sample] : null si la règle n'en a pas, vide si elle
+     *  fait disparaître la phrase. Sert au menu et à l'aperçu, qui n'ont rien à proposer ni à
+     *  montrer dans ces deux cas. */
+    val shortSample: String? by lazy {
+        val c = compact ?: return@lazy null
+        match(ChatRules.clean(sample), sample)?.let(c)
+    }
+
     fun match(clean: String, raw: String, cfg: RuleConfig = RuleConfig.DEFAULT): Match? {
         val m = pattern.matcher(clean)
         return if (m.find()) Match(m, clean, raw, cfg) else null

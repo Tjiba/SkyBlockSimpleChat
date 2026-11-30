@@ -22,11 +22,14 @@ object RuleSettings {
             val phrases = perPhrase(group)
             if (phrases.isEmpty()) {
                 // Groupe d'une seule règle : le groupe EST le réglage.
-                category.addEnum(group.id, group.default, group.title, group.description)
+                val rules = Registry.byGroup[group].orEmpty()
+                category.addEnum(group.id, group.default, group.title, group.description,
+                    options(rules), aliases(rules))
                 continue
             }
             for (rule in phrases) {
-                category.addEnum(rule.id, rule.default, label(rule), ChatRules.clean(rule.sample))
+                category.addEnum(rule.id, rule.default, label(rule), ChatRules.clean(rule.sample),
+                    options(listOf(rule)), aliases(listOf(rule)))
             }
         }
     }
@@ -62,9 +65,26 @@ object RuleSettings {
             val action = runCatching { RuleAction.valueOf(legacy) }.getOrNull() ?: continue
             for (rule in phrases) {
                 if (saved.has(rule.id)) continue
-                categoryOf(group.category).entries[rule.id]?.setEnum(action)
+                val entry = categoryOf(group.category).entries[rule.id] ?: continue
+                entry.setEnum(entry.coerce(action))
             }
         }
+    }
+
+    /** Une version courte qui s'affiche : sans elle, les deux modes compacts donnent le même
+     *  rendu qu'un autre choix et le menu ne les propose pas. */
+    private fun shortens(rules: List<Rule>) = rules.any { !it.shortSample.isNullOrEmpty() }
+
+    private fun options(rules: List<Rule>): List<RuleAction> =
+        if (shortens(rules)) RuleAction.entries else RuleAction.PLAIN
+
+    /** Où retombe un COMPACT retiré : la phrase sort telle quelle quand la règle n'a pas de
+     *  version courte, et disparaît quand celle-ci est vide. */
+    private fun aliases(rules: List<Rule>): Map<Enum<*>, Enum<*>> = when {
+        shortens(rules) -> emptyMap()
+        rules.all { it.shortSample != null } ->
+            mapOf(RuleAction.COMPACT to RuleAction.HIDE, RuleAction.COMPACT_GREY to RuleAction.HIDE)
+        else -> mapOf(RuleAction.COMPACT to RuleAction.OFF, RuleAction.COMPACT_GREY to RuleAction.GREY)
     }
 
     /** Phrases d'un groupe qui méritent leur propre réglage (aucune si le groupe n'en couvre qu'une

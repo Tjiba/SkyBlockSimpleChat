@@ -74,17 +74,31 @@ object Foraging {
 
     val rules =
         rules(TREE_GIFT) {
-            // Couleurs reprises du brut : l'arbre (Mangrove §9, Helix §b, Fig §d) et surtout le
-            // pourcentage, rouge sous les 10% de participation, vert au-dessus.
+            // Hypixel raconte le gift en pavé : TreeGiftBlock le fusionne avant le registre, à
+            // partir de messages séparés. Cette règle porte le réglage, l'aperçu, le cas où le pavé
+            // arrive d'un seul tenant, et la ligne unique que SkyHanni en refait — le joueur n'a
+            // qu'un réglage, la forme qui lui arrive ne le regarde pas. Couleurs reprises du brut :
+            // l'arbre (Mangrove §9, Helix §b, Fig §d) et le pourcentage, rouge sous les 10%.
             rule("tree-gift", RuleAction.COMPACT,
-                "^(.+?) Tree Gift\\. You helped cut ([\\d.]+)% and gained ([\\d,]+) rewards!",
+                "^(?:-*\\s*TREE GIFT You helped cut ([\\d.]+)% of the (.+?)\\. \\+([\\d,]+) rewards? gained!" +
+                    "(?: \\(hover\\))?(?: BONUS GIFT (.+?) \\(([\\d.]+%)\\))?(?: An? (.+?) fell from the Tree!)?" +
+                    "|(.+?) Tree Gift\\. You helped cut ([\\d.]+)% and gained ([\\d,]+) rewards!)",
                 compact = {
-                    val tree = Fmt.rawColor(it.raw, "Tree Gift", "§9")
-                    val pct = Fmt.rawColor(it.raw, "${it[2]}%", "§a")
-                    val reward = Fmt.rawColor(it.raw, "${it[3]} rewards", "§e")
-                    "$tree${it[1]} Tree Gift §8- $pct${it[2].removeSuffix(".0")}% §8| $reward${it[3]} rewards"
+                    // Deuxième forme : la ligne unique qu'Hypixel écrivait avant, celle que SkyHanni
+                    // reconstruit à partir du pavé. Elle nomme l'arbre sans son "Tree".
+                    val sent = it[7].isNotEmpty()
+                    val gift = if (sent) Fmt.rawColor(it.raw, "Tree Gift", "§9") + "${it[7]} Tree"
+                        else Fmt.rawSpan(it.raw, it[2], "§9")
+                    val cut = if (sent) it[8] else it[1]
+                    val gained = if (sent) it[9] else it[3]
+                    val pct = Fmt.rawColor(it.raw, "$cut%", "§a")
+                    val reward = Fmt.rawColor(it.raw, "$gained rewards", "§e")
+                    // Le bonus reste hors de la ligne : il a la sienne, et le gift se replie en (xN).
+                    "$gift Gift §8- $pct${cut.removeSuffix(".0")}% §8| $reward$gained rewards"
                 },
-                sample = "§9Mangrove Tree Gift. §7You helped cut §a100.0% §7and gained §e5 rewards§a!")
+                sample = "§a-----------------------------\n§2§lTREE GIFT\n§7You helped cut §a100% §7of the §dFig Tree§7." +
+                    "\n§a+4 rewards gained! §8(hover)\n§d§lBONUS GIFT\n§dStretching Sticks (10%)" +
+                    "\n§7A §dPhanflare §7fell from the Tree!")
         } +
         rules(FLOOR_DROP) {
             // L'item garde sa couleur de rareté ; la quantité manque sur les drops uniques.
@@ -107,7 +121,7 @@ object Foraging {
         rules(DAILY_BUFF) {
             // Seule la ligne du buff porte une information : les deux autres se replient dessus.
             // Elle ne nomme pas son système, c'est le buff lui-même qui dit de qui il vient.
-            rule("lottery-new-day", RuleAction.COMPACT,
+            rule("lottery-new-day", RuleAction.HIDE,
                 "^New day! Your Lottery buff changed!",
                 compact = { "" },
                 sample = "§bNew day! §r§eYour §r§2Lottery §r§ebuff changed!",
@@ -117,12 +131,12 @@ object Foraging {
                 compact = { "§2☀ Lottery §8· ${Fmt.rawSpan(it.raw, it[1], "§a")}" },
                 sample = "§eNew buff: §r§aGain §r§6+50 Fig Fortune§r§a.",
                 title = "Lottery · buff")
-            rule("lottery-toggle", RuleAction.COMPACT,
+            rule("lottery-toggle", RuleAction.HIDE,
                 "^You can disable this messaging by toggling Lottery in your /hotf!",
                 compact = { "" },
                 sample = "§8§oYou can disable this messaging by toggling Lottery in your /hotf!",
                 title = "Lottery · toggle hint")
-            rule("beekeeper-new-day", RuleAction.COMPACT,
+            rule("beekeeper-new-day", RuleAction.HIDE,
                 "^New day! Your Beekeeper buff changed!",
                 compact = { "" },
                 sample = "§bNew day! §r§eYour §r§2Beekeeper §r§ebuff changed!",
@@ -132,7 +146,7 @@ object Foraging {
                 compact = { "§6☀ Beekeeper §8· ${Fmt.rawSpan(it.raw, it[1], "§a")}" },
                 sample = "§eNew buff: §r§aGain §r§6+2 Honeycomb §r§afrom Honeyhives§r§a.",
                 title = "Beekeeper · buff")
-            rule("beekeeper-toggle", RuleAction.COMPACT,
+            rule("beekeeper-toggle", RuleAction.HIDE,
                 "^You can disable this messaging by toggling Bee[Kk]eeper in your /hotf!",
                 compact = { "" },
                 sample = "§8§oYou can disable this messaging by toggling BeeKeeper in your /hotf!",

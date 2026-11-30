@@ -567,9 +567,13 @@ class MenuScreen(private val parent: Screen?) : Screen(
         // au lieu d'une bande rayée par ligne.
         var blockTop = Int.MAX_VALUE
         var blockBot = Int.MIN_VALUE
+        // L'en-tête de section qui ouvre le bloc, s'il en a un : il monte avec lui.
+        var headTop = Int.MIN_VALUE
+        var head = Int.MIN_VALUE
         if (lit != null) eachPreview(ctop, w) { entry, ly, lh ->
-            if (entry !is PreviewText || lit !in entry.owners) return@eachPreview
-            if (ly < blockTop) blockTop = ly
+            if (entry is PreviewHeader) { if (blockTop == Int.MAX_VALUE) head = ly; return@eachPreview }
+            if (entry !is PreviewText || lit !in entry.owners) { if (blockTop == Int.MAX_VALUE) head = Int.MIN_VALUE; return@eachPreview }
+            if (ly < blockTop) { blockTop = ly; headTop = head }
             if (ly + lh > blockBot) blockBot = ly + lh
         }
         val litBlock = blockBot > blockTop
@@ -605,7 +609,11 @@ class MenuScreen(private val parent: Screen?) : Screen(
         // que le champ, il s'accroche en haut.
         val rowTop = if (litBlock) row?.let { settingTop(it) } else null
         if (rowTop != null) {
-            val target = rowTop.coerceIn(ctop, maxOf(ctop, cbot - (blockBot - blockTop)))
+            // Le bloc ne passe pas au-dessus de son en-tête de section : caler un bloc de haut de
+            // page sur sa ligne de réglage poussait « GENERAL » hors du champ, et l'aperçu ne
+            // disait plus de quoi il parle.
+            val floor = ctop + if (headTop == Int.MIN_VALUE) 0 else blockTop - headTop
+            val target = rowTop.coerceIn(floor, maxOf(floor, cbot - (blockBot - blockTop)))
             previewScroll = (previewScroll + blockTop - target).coerceIn(0, previewMax)
         }
         if (previewMax > 0) {
@@ -673,7 +681,11 @@ class MenuScreen(private val parent: Screen?) : Screen(
                     if (inRect(mx, my, b[0], y, b[2], y + 15)) {
                         val bulk = dd.bulkIds
                         if (bulk == null) dd.entry.setEnum(c)
-                        else categoryConfig(currentCategory).entries.let { e -> bulk.forEach { e[it]?.setEnum(c) } }
+                        // Une barre de groupe couvre des phrases qui n'ont pas toutes le compact :
+                        // elles reçoivent l'équivalent sans compact plutôt qu'un choix inconnu.
+                        else categoryConfig(currentCategory).entries.let { e ->
+                            bulk.forEach { id -> e[id]?.let { it.setEnum(it.coerce(c)) } }
+                        }
                         onValueChanged(); openDropdown = null; return true
                     }
                     y += 15

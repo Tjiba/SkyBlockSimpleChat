@@ -110,8 +110,10 @@ object SimpleChatMod : ClientModInitializer {
 
     fun resetChatState() {
         TreeGiftTotals.reset()
+        TreeGiftBlock.reset()
         TrophyTotals.reset()
         LilySummary.reset()
+        BestiaryBlock.reset()
         SafariSummary.reset()
         MiningSummary.reset()
         HoppityCompact.reset()

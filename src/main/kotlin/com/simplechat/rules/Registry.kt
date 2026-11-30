@@ -41,7 +41,7 @@ object Registry {
         Morphs.MORPH,
         Npc.NPC_DIALOG, Npc.ABIPHONE, Npc.WEATHER_ALERTS,
         Pets.PET_SPAWN, Pets.PET_SUMMON, Pets.AUTOPET,
-        Combat.BOSS, Combat.DAMAGE, Combat.KILL_COMBO, Combat.MOB_ABILITY, Combat.PLAYER_DEATH,
+        Combat.BESTIARY, Combat.BOSS, Combat.DAMAGE, Combat.KILL_COMBO, Combat.MOB_ABILITY, Combat.PLAYER_DEATH,
         Economy.SACKS, Economy.PICKUP_STASH, Economy.LOOT_SHARE, Economy.GEXP, Economy.RARE_REWARD,
         // Avant Coins : les deux couleurs du lot Bazaar ouvrent la section et doivent tomber
         // sur le groupe qu'elles habillent, pas huit réglages plus haut.

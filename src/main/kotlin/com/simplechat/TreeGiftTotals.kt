@@ -13,7 +13,9 @@ import java.util.regex.Pattern
  */
 object TreeGiftTotals {
 
-    private val GIFT = Pattern.compile("^(.+?) Tree Gift\\. You helped cut")
+    private val GIFT = Pattern.compile("^(?:[▬=-]+ )?TREE GIFT You helped cut [\\d.]+% of the (.+?) Tree\\.")
+    // La forme en une ligne : celle d'avant le pavé, et celle que SkyHanni recolle.
+    private val GIFT_LINE = Pattern.compile("^(.+?) Tree Gift\\. You helped cut")
     // "Tender Wood x0-8" : Hypixel écrit une fourchette quand la quantité n'est pas garantie.
     private val GAIN = Pattern.compile("^(.+?) x([\\d,]+)(?:-([\\d,]+))?$")
     private val CODE = Pattern.compile(LegacyText.CODE)
@@ -28,10 +30,14 @@ object TreeGiftTotals {
 
     private val trees = LinkedHashMap<String, Tree>()
 
-    /** Le nom de l'arbre si [clean] est un Tree Gift, null sinon — le mixin n'extrait le survol que pour ceux-là. */
+    /** Le nom de l'arbre si [clean] est un Tree Gift, null sinon — le mixin n'extrait le survol que pour ceux-là.
+     *  Le pavé arrive en plusieurs messages : c'est [TreeGiftBlock] qui garde le nom pour la ligne du survol. */
     fun tree(clean: String): String? {
         val m = GIFT.matcher(clean)
-        return if (m.find()) m.group(1) else null
+        if (m.find()) return m.group(1)
+        val line = GIFT_LINE.matcher(clean)
+        if (line.find()) return line.group(1)
+        return TreeGiftBlock.tree(clean)
     }
 
     /** Compte le gift et rend le récap legacy qui remplace le survol, ou null s'il ne détaille rien.
@@ -40,7 +46,9 @@ object TreeGiftTotals {
         val gains = parse(hoverLegacy)
         if (gains.isEmpty()) return null
 
-        val t = trees.getOrPut(tree) { Tree(Fmt.rawSpan(raw, tree, "§2")) }
+        // Le pavé nomme l'arbre une ligne avant celle du survol : sa couleur se reprend là-bas.
+        val named = if (raw.contains(tree)) raw else TreeGiftBlock.treeRaw
+        val t = trees.getOrPut(tree) { Tree(Fmt.rawSpan(named, tree, "§2")) }
         t.gifts++
         for ((what, got) in gains) {
             val total = t.gains[what]
@@ -51,6 +59,16 @@ object TreeGiftTotals {
             total.min += got.min
             total.max += got.max
         }
+        return header(t) + t.gains.values.joinToString("") { "\n${line(it)}" }
+    }
+
+    /** Ajoute au cumul ce que le bonus a fait tomber et rend le récap, ou null si aucun gift n'a
+     *  encore été compté : le drop appartient à l'arbre, pas à une liste à part. */
+    fun drop(tree: String, label: String, item: String, n: Long = 1): String? {
+        val t = trees[tree] ?: return null
+        val total = t.gains[item]
+        if (total == null) t.gains[item] = Total(label, n, n)
+        else { total.min += n; total.max += n }
         return header(t) + t.gains.values.joinToString("") { "\n${line(it)}" }
     }
 

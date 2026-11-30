@@ -24,6 +24,9 @@ class ConfigEntry(
     val description: String,
     val default: Any,
     val enumConstants: List<Enum<*>> = emptyList(),
+    /** Équivalent des choix retirés de [enumConstants] : une option sans effet propre sur cette
+     *  phrase retombe sur celle qui donne le même rendu. */
+    val aliases: Map<Enum<*>, Enum<*>> = emptyMap(),
     val min: Int = Int.MIN_VALUE,
     val max: Int = Int.MAX_VALUE,
 ) {
@@ -45,6 +48,9 @@ class ConfigEntry(
     fun getString() = value as String
     fun setString(v: String) { value = v }
     fun getEnum() = value as Enum<*>
+    /** [v] tel que cette entrée peut le porter : une barre de groupe ou une config d'avant le
+     *  retrait d'une option envoie des choix qu'elle ne propose plus. */
+    fun coerce(v: Enum<*>): Enum<*> = if (v in enumConstants) v else aliases[v] ?: v
     fun setEnum(v: Enum<*>) { value = v }
 }
 
@@ -62,7 +68,8 @@ open class ConfigGroup {
     private fun <T : Any> register(kind: EntryKind, default: T, constants: List<Enum<*>>, block: EntryMeta.() -> Unit) =
         PropertyDelegateProvider<Any?, ReadWriteProperty<Any?, T>> { _, prop ->
             val meta = EntryMeta().apply(block)
-            val entry = ConfigEntry(prop.name, kind, meta.name, meta.description, default, constants, meta.min, meta.max)
+            val entry = ConfigEntry(prop.name, kind, meta.name, meta.description, default, constants,
+                min = meta.min, max = meta.max)
             entries[prop.name] = entry
             object : ReadWriteProperty<Any?, T> {
                 @Suppress("UNCHECKED_CAST")
@@ -78,10 +85,12 @@ open class ConfigGroup {
     protected fun <T : Enum<T>> enum(default: T, block: EntryMeta.() -> Unit = {}) =
         register(EntryKind.ENUM, default, default.declaringJavaClass.enumConstants.toList(), block)
 
-    /** Entrée sans propriété Kotlin, déclarée à l'exécution (réglages générés depuis le registre). */
-    fun <T : Enum<T>> addEnum(id: String, default: T, title: String, description: String = "") {
-        entries[id] = ConfigEntry(id, EntryKind.ENUM, title, description, default,
-            default.declaringJavaClass.enumConstants.toList())
+    /** Entrée sans propriété Kotlin, déclarée à l'exécution (réglages générés depuis le registre).
+     *  [options] borne les choix offerts quand certains n'auraient aucun effet sur cette phrase. */
+    fun <T : Enum<T>> addEnum(id: String, default: T, title: String, description: String = "",
+                              options: List<Enum<*>> = default.declaringJavaClass.enumConstants.toList(),
+                              aliases: Map<Enum<*>, Enum<*>> = emptyMap()) {
+        entries[id] = ConfigEntry(id, EntryKind.ENUM, title, description, default, options, aliases)
     }
 }
 
@@ -160,7 +169,10 @@ abstract class HscConfig(path: String, dir: Path = FabricLoader.getInstance().co
         EntryKind.BOOLEAN -> el.asBoolean
         EntryKind.INT -> el.asInt
         EntryKind.STRING -> el.asString
-        EntryKind.ENUM -> entry.enumConstants.first { it.name == el.asString }
+        // Choix retiré du réglage depuis la dernière version (une règle sans compact ne propose
+        // plus COMPACT) : on garde le rendu que le joueur voyait, pas le défaut.
+        EntryKind.ENUM -> entry.enumConstants.firstOrNull { it.name == el.asString }
+            ?: entry.aliases.keys.first { it.name == el.asString }.let { entry.coerce(it) }
         EntryKind.COLOR ->
             if (el.isJsonPrimitive && el.asJsonPrimitive.isNumber) el.asInt
             else el.asString.removePrefix("#").toLong(16).toInt() // legacy RC : "#RRGGBB"
