@@ -46,10 +46,19 @@ class MenuLayoutTest {
     }
 
     @Test fun `a single-section tab holds only its own settings, without a section header`() {
+        val fishing = skyblock["Fishing"]!!
+        assertTrue(fishing.keys.any { it.isNotEmpty() }, "Fishing a ses sections")
+        val mining = skyblock["Mining"]!!
+        assertTrue("mining-crystal" in mining["CRYSTAL HOLLOWS"]!!)
+    }
+
+    // L'en-tête d'une section peut ne tenir qu'à un extra : DUNGEONS n'a que « Solo class stats ».
+    @Test fun `the dungeons tab opens on its own setting, then its sections`() {
         val dungeons = skyblock["Dungeons"]!!
-        assertEquals(listOf(""), dungeons.keys.toList())
-        assertTrue("soloClass" in dungeons.values.first(), "soloClass devrait vivre avec Dungeons")
-        assertTrue("dungeons" in dungeons.values.first())
+        assertEquals(listOf("DUNGEONS", "DIALOGUE", "DOORS & KEYS", "ROOMS", "PUZZLES", "BLESSINGS"),
+            dungeons.keys.toList())
+        assertEquals(listOf("soloClass"), dungeons["DUNGEONS"])
+        assertTrue("key-picked-up" in dungeons["DOORS & KEYS"]!!)
     }
 
     @Test fun `non-rule settings keep their spot`() {
@@ -72,9 +81,9 @@ class MenuLayoutTest {
     }
 
     @Test fun `each phrase sits right under its group`() {
-        val dungeons = MenuLayout.views["SkyBlock"]!!["Dungeons"]!!.values.first()
-        val phrases = Registry.byGroup.entries.first { it.key.id == "dungeons" }.value.map { it.id }
-        assertEquals(listOf("soloClass", "dungeons") + phrases, dungeons)
+        val doors = MenuLayout.views["SkyBlock"]!!["Dungeons"]!!["DOORS & KEYS"]!!
+        val phrases = Registry.byGroup.entries.first { it.key.id == "dungeons-doors" }.value.map { it.id }
+        assertEquals(listOf("dungeons-doors") + phrases, doors)
     }
 
     // Un groupe d'une seule règle EST cette règle : une ligne, pas deux.

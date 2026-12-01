@@ -47,7 +47,8 @@ object Registry {
         // sur le groupe qu'elles habillent, pas huit réglages plus haut.
         Bazaar.BAZAAR, Economy.COINS, Economy.BIN_AUCTION, Notifications.NAGS,
         Server.PROFILE_ID, Server.ROUTING,
-        Transitions.TRANSITIONS, Transitions.SHARE, Notifications.NOTIFICATIONS, Dungeons.DUNGEONS,
+        Transitions.TRANSITIONS, Transitions.SHARE, Notifications.NOTIFICATIONS,
+        Dungeons.DIALOGUE, Dungeons.DOORS, Dungeons.ROOMS, Dungeons.PUZZLES, Dungeons.BLESSINGS,
         Foraging.TREE_GIFT, Foraging.FLOOR_DROP, Foraging.TIMBER, Foraging.DAILY_BUFF,
         Foraging.TORRHUS, Foraging.HIVE,
         Foraging.APPEARED, Foraging.SHARDS, Foraging.SIZE, Foraging.HUNTING, Foraging.HONEY_TREE,
@@ -77,7 +78,8 @@ object Registry {
             Combat.rules + Economy.rules + Server.rules +
             // Groupes de spam : un réglage pour plusieurs messages.
             Transitions.share + Notifications.nags +
-            Transitions.rules + Notifications.rules + Dungeons.rules +
+            Transitions.rules + Notifications.rules +
+            Dungeons.doors + Dungeons.rooms + Dungeons.puzzles + Dungeons.blessings +
             Abilities.rules + Combat.spam + Drops.rules +
             Misc.rules + Bazaar.rules + Slayer.rules + Events.rules + Warnings.rules
 

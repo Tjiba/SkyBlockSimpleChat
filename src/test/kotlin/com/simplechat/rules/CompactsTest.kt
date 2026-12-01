@@ -52,11 +52,11 @@ class CompactsTest {
     }
 
     @Test fun `dungeons compacted`() {
-        val c = cfg("dungeons")
+        val c = cfg("dungeons-doors")
         assertEquals(Verdict.Replace("§a+ §5Wither Key"),
             ChatRules.evaluate("§8A §5Wither Key §8was picked up!", c))
         assertEquals(Verdict.Replace("§d+ §dBlessing of Power V"),
-            ChatRules.evaluate("§dA Blessing of Power V was picked up!", c))
+            ChatRules.evaluate("§dA Blessing of Power V was picked up!", cfg("dungeons-blessings")))
         // Un nom de joueur garde son rang entier, avec le § interne du "+".
         assertEquals(Verdict.Replace("§7Door §8· §b[MVP§c+§b] Timo"),
             ChatRules.evaluate("§b[MVP§c+§b] Timo §7opened a §5WITHER §7door!", c))
@@ -81,7 +81,7 @@ class CompactsTest {
         assertEquals(Verdict.Hide, ChatRules.evaluate("§c[BOSS] The Watcher§r§f: Ah, you've finally arrived.", hide))
         assertEquals(Verdict.Hide, ChatRules.evaluate("§c[BOSS] Bonzo§r§f: Sike", hide))
         // En COMPACT, la phrase garde ses couleurs mais perd l'étiquette de tête.
-        val short = cfg("dungeons")
+        val short = cfg("dungeons-dialogue")
         assertEquals(Verdict.Replace("§cThe Watcher§r§f: Go, fight!"),
             ChatRules.evaluate("§c[BOSS] The Watcher§r§f: Go, fight!", short))
         assertEquals(Verdict.Replace("§cBonzo§r§f: Sike"),

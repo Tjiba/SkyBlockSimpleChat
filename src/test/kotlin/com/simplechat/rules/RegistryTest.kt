@@ -87,7 +87,7 @@ class RegistryTest {
 
     @Test fun `une phrase réglée à part échappe au réglage de son groupe`() {
         val cfg = RuleConfig.DEFAULT.copy(
-            groupActions = mapOf("dungeons" to RuleAction.HIDE),
+            groupActions = mapOf("dungeons-puzzles" to RuleAction.HIDE),
             actions = mapOf("puzzle-solved" to RuleAction.COMPACT),
         )
         assertEquals(Verdict.Replace("§aPuzzle ✔ §7Timo solved Water Board!"),

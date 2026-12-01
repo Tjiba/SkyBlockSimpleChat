@@ -253,8 +253,15 @@ class MenuScreen(private val parent: Screen?) : Screen(
                 val hits = settingsOf(cfg).values.filter {
                     it.title.lowercase().contains(q) || it.desc.lowercase().contains(q)
                 }
-                if (hits.isEmpty()) continue
+                // Un groupe à phrases n'a pas de réglage à lui : sans ça, chercher « doors »
+                // sortait ses phrases et laissait la barre qui les règle toutes derrière.
+                val bulks = MenuLayout.bulk.keys.filter { groupId ->
+                    MenuLayout.bulkCategory[groupId] == id && MenuLayout.titles[groupId]
+                        ?.let { (title, desc) -> title.lowercase().contains(q) || desc.lowercase().contains(q) } == true
+                }.mapNotNull { bulkRow(it) }
+                if (hits.isEmpty() && bulks.isEmpty()) continue
                 items.add(Header(categoryTitle(id).uppercase()))
+                items.addAll(bulks)
                 items.addAll(hits)
             }
             return

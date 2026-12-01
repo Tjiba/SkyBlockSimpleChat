@@ -42,6 +42,11 @@ object MenuLayout {
         RuleSettings.perPhrase(group).takeIf { it.isNotEmpty() }?.let { group.id to it.map { rule -> rule.id } }
     }.toMap()
 
+    /** Groupe à phrases -> catégorie qui le range, pour que la recherche sache où le poser. */
+    val bulkCategory: Map<String, String> = Registry.groups
+        .filter { RuleSettings.perPhrase(it).isNotEmpty() }
+        .associate { it.id to RuleSettings.configId(it.category) }
+
     /** Phrase -> groupe auquel elle appartient (pour la replier avec lui). */
     val phraseOwner: Map<String, String> =
         bulk.flatMap { (groupId, ids) -> ids.map { it to groupId } }.toMap()
@@ -78,11 +83,13 @@ object MenuLayout {
             val extras = TAB_EXTRAS[tab].orEmpty()
             val bySection = groups.groupBy { it.section }
             val page = LinkedHashMap<String, List<String>>()
-            val sections = Section.entries.filter { it in bySection }
+            // Une section peut n'avoir qu'un extra : « Solo class stats » ouvre Dungeons
+            // sans règle derrière lui.
+            val sections = Section.entries.filter { it in bySection || it in extras }
             if (sections.size == 1) page[""] = extras.values.flatten() + groups.flatMap { withPhrases(it) }
             else for (section in sections) {
                 page[section.title] = extras[section].orEmpty() +
-                    bySection.getValue(section).flatMap { withPhrases(it) }
+                    bySection[section].orEmpty().flatMap { withPhrases(it) }
             }
             tabs[tab.title] = page
         }

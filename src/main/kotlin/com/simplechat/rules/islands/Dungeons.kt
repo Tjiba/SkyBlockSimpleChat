@@ -12,13 +12,30 @@ import com.simplechat.rules.rules
 /** Catacombes : clés, portes, leviers, coffres, énigmes, bénédictions. */
 object Dungeons {
 
-    val DUNGEONS = Group("dungeons", "Dungeons", Category.SKYBLOCK, Section.DUNGEONS, RuleAction.HIDE,
-        description = "Keys, doors, levers, chests, puzzles, blessings, boss/NPC lines",
+    val DIALOGUE = Group("dungeons-dialogue", "Dungeon dialogue", Category.SKYBLOCK,
+        Section.DUNGEON_DIALOGUE, RuleAction.HIDE,
+        description = "Mort, the Fairy, The Watcher and the floor bosses talking",
+        tab = Tab.DUNGEONS)
+    val DOORS = Group("dungeons-doors", "Doors and keys", Category.SKYBLOCK,
+        Section.DUNGEON_DOORS, RuleAction.HIDE,
+        description = "Keys picked up, doors opened, the blood door, the boss key",
+        tab = Tab.DUNGEONS)
+    val ROOMS = Group("dungeons-rooms", "Rooms and refusals", Category.SKYBLOCK,
+        Section.DUNGEON_ROOMS, RuleAction.HIDE,
+        description = "Levers, chests already opened, abilities and blocks a room refuses",
+        tab = Tab.DUNGEONS)
+    val PUZZLES = Group("dungeons-puzzles", "Puzzles", Category.SKYBLOCK,
+        Section.DUNGEON_PUZZLES, RuleAction.HIDE,
+        description = "Puzzle solved, silverfish, terminals, the tagged lines they come with",
+        tab = Tab.DUNGEONS)
+    val BLESSINGS = Group("dungeons-blessings", "Blessings and drops", Category.SKYBLOCK,
+        Section.DUNGEON_BLESSINGS, RuleAction.HIDE,
+        description = "Dungeon buffs, blessings and what the party picks up",
         tab = Tab.DUNGEONS)
 
     /** Déclarée avant Npc dans le registre : ces PNJ arrivent tantôt nus, tantôt préfixés
      *  « [NPC] », et le réglage générique des dialogues les avalerait. */
-    val npc = rules(DUNGEONS) {
+    val npc = rules(DIALOGUE) {
         rule("mort-dialog", RuleAction.HIDE,
             "^(?:\\[(?:BOSS|NPC)] )?(?:Master )?Mort: .+",
             compact = { untag(it.raw) },
@@ -49,7 +66,7 @@ object Dungeons {
 
     private fun untag(raw: String) = raw.replaceFirst(TAG, "")
 
-    val rules = rules(DUNGEONS) {
+    val doors = rules(DOORS) {
         rule("key-picked-up", RuleAction.HIDE,
             "^A (.+) Key was picked up!?",
             compact = { "§a+ ${Fmt.rawSpan(it.raw, it[1])} Key" },
@@ -73,6 +90,21 @@ object Dungeons {
             "You do not have the key for this door!",
             sample = "§cYou do not have the key for this door!",
             title = "Missing door key")
+        rule("blood-door-opened", RuleAction.HIDE,
+            "^The (.+) DOOR has been opened!",
+            compact = { "§7Door §8· ${Fmt.rawSpan(it.raw, it[1])}" },
+            sample = "§cThe §c§lBLOOD DOOR§r§c has been opened!",
+            title = "Blood door opened")
+        // Les clés de boss ont leur propre réglage : c'est la seule ligne qui dit qu'un joueur
+        // a ramassé celle qui ouvre la salle suivante.
+        rule("boss-key-obtained", RuleAction.HIDE,
+            "^(.+) has obtained (Wither|Blood) Key!",
+            compact = { "§a+ ${Fmt.rawSpan(it.raw, "${it[2]} Key")} §7(${it[1]})" },
+            sample = "§aTimo has obtained §5Wither Key§a!",
+            title = "Boss key obtained")
+    }
+
+    val rooms = rules(ROOMS) {
         rule("lever-used", RuleAction.HIDE,
             "(?:This lever has already been used\\.|Someone has already activated this lever!)",
             sample = "§cThis lever has already been used.",
@@ -95,6 +127,9 @@ object Dungeons {
             compact = { "§7Immune to this magic" },
             sample = "§cThis creature is immune to this kind of magic!",
             title = "Creature immune to magic")
+    }
+
+    val puzzles = rules(PUZZLES) {
         rule("puzzle-solved", RuleAction.HIDE,
             "^PUZZLE SOLVED! (.+)$",
             compact = { "§aPuzzle ✔ §7${it[1]}" },
@@ -113,18 +148,9 @@ object Dungeons {
             "(?:It isn't your turn!|Don't move diagonally! Bad!|Oops! You stepped on the wrong block!)",
             sample = "§cOops! You stepped on the wrong block!",
             title = "Terminal mistake")
-        rule("blood-door-opened", RuleAction.HIDE,
-            "^The (.+) DOOR has been opened!",
-            compact = { "§7Door §8· ${Fmt.rawSpan(it.raw, it[1])}" },
-            sample = "§cThe §c§lBLOOD DOOR§r§c has been opened!",
-            title = "Blood door opened")
-        // Les clés de boss ont leur propre réglage : c'est la seule ligne qui dit qu'un joueur
-        // a ramassé celle qui ouvre la salle suivante.
-        rule("boss-key-obtained", RuleAction.HIDE,
-            "^(.+) has obtained (Wither|Blood) Key!",
-            compact = { "§a+ ${Fmt.rawSpan(it.raw, "${it[2]} Key")} §7(${it[1]})" },
-            sample = "§aTimo has obtained §5Wither Key§a!",
-            title = "Boss key obtained")
+    }
+
+    val blessings = rules(BLESSINGS) {
         rule("dungeon-buff", RuleAction.HIDE,
             "^DUNGEON BUFF! (.+)$",
             compact = { "§dBuff §7· ${Fmt.rawSpan(it.raw, it[1])}" },

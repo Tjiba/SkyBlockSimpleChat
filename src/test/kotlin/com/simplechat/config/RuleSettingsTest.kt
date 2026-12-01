@@ -14,12 +14,12 @@ class RuleSettingsTest {
 
     init { RuleSettings.register() }
 
-    private val dungeons = Registry.groups.first { it.id == "dungeons" }
+    private val doors = Registry.groups.first { it.id == "dungeons-doors" }
 
     @Test fun `a legacy group value is passed down to its phrases`() {
         RuleSettings.migrate(JsonParser.parseString("""{"SkyBlock":{"dungeons":"GREY"}}""").asJsonObject)
         val actions = RuleSettings.overrides()
-        for (rule in RuleSettings.perPhrase(dungeons)) {
+        for (rule in RuleSettings.perPhrase(doors)) {
             assertEquals(RuleAction.GREY, actions[rule.id], "${rule.id} n'a pas repris la valeur du groupe")
         }
     }

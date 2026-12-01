@@ -7,6 +7,7 @@ import com.simplechat.rules.Category
 import com.simplechat.rules.Group
 import com.simplechat.rules.Registry
 import com.simplechat.rules.Rule
+import com.simplechat.rules.islands.Dungeons
 
 /**
  * Les réglages du menu viennent du registre, pas d'une liste écrite à la main.
@@ -61,7 +62,7 @@ object RuleSettings {
             val phrases = perPhrase(group)
             if (phrases.isEmpty()) continue
             val saved = root.get(categoryOf(group.category).id) as? JsonObject ?: continue
-            val legacy = saved.get(group.id)?.asString ?: continue
+            val legacy = (saved.get(group.id) ?: SPLIT_FROM[group.id]?.let { saved.get(it) })?.asString ?: continue
             val action = runCatching { RuleAction.valueOf(legacy) }.getOrNull() ?: continue
             for (rule in phrases) {
                 if (saved.has(rule.id)) continue
@@ -70,6 +71,16 @@ object RuleSettings {
             }
         }
     }
+
+    /** Groupe éclaté en plusieurs : ses phrases reprennent le réglage de celui d'avant plutôt
+     *  que leur défaut, sinon un joueur qui avait tout laissé passer retrouverait tout caché. */
+    private val SPLIT_FROM = mapOf(
+        Dungeons.DIALOGUE.id to "dungeons",
+        Dungeons.DOORS.id to "dungeons",
+        Dungeons.ROOMS.id to "dungeons",
+        Dungeons.PUZZLES.id to "dungeons",
+        Dungeons.BLESSINGS.id to "dungeons",
+    )
 
     /** Une version courte qui s'affiche : sans elle, les deux modes compacts donnent le même
      *  rendu qu'un autre choix et le menu ne les propose pas. */

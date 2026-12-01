@@ -28,6 +28,11 @@ enum class Section(val title: String) {
     LAVA("LAVA FISHING"),
     SAFARI("SAFARI"),
     DUNGEONS("DUNGEONS"),
+    DUNGEON_DIALOGUE("DIALOGUE"),
+    DUNGEON_DOORS("DOORS & KEYS"),
+    DUNGEON_ROOMS("ROOMS"),
+    DUNGEON_PUZZLES("PUZZLES"),
+    DUNGEON_BLESSINGS("BLESSINGS"),
 }
 
 /** Contenu assez fourni pour sa propre page. L'ordre de déclaration est celui des onglets. */
