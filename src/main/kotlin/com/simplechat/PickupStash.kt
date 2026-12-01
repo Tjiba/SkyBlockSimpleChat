@@ -64,9 +64,15 @@ object PickupStash {
             types = typeCount.group(1)
             return Verdict.Hide
         }
-        if (amount != null && PICK_UP.matcher(clean).matches()) {
-            val result = if (types == null) Verdict.Pass
-            else Verdict.Replace(line(action, amount!!, kind!!, types!!, cfg))
+        // Hypixel répète le rappel toutes les minutes, le bouton seul : le total ne précède que
+        // le premier. Sans lui il reste le bouton, pas la bannière centrée de trois lignes.
+        if (PICK_UP.matcher(clean).matches()) {
+            val count = amount
+            val what = kind
+            val types = types
+            val result = if (count != null && what != null && types != null)
+                Verdict.Replace(line(action, count, what, types, cfg))
+            else Verdict.Replace(button(action, cfg))
             clearBlock()
             return result
         }
@@ -180,6 +186,12 @@ object PickupStash {
 
     private fun clearBlock() {
         amount = null; kind = null; types = null
+    }
+
+    private fun button(action: RuleAction, cfg: RuleConfig): String {
+        val full = "§bStash §7· §6[PICK UP]"
+        return if (action == RuleAction.COMPACT_GREY) "§8" + ChatRules.clean(full)
+        else ChatRules.theme(full, cfg)
     }
 
     private fun line(action: RuleAction, amount: String, kind: String, types: String, cfg: RuleConfig): String {

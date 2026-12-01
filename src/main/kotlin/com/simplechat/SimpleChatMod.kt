@@ -114,6 +114,7 @@ object SimpleChatMod : ClientModInitializer {
         TrophyTotals.reset()
         LilySummary.reset()
         BestiaryBlock.reset()
+        AuctionBlock.reset()
         SafariSummary.reset()
         MiningSummary.reset()
         HoppityCompact.reset()

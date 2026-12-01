@@ -27,6 +27,9 @@ object Combat {
     val BESTIARY = Group("bestiary", "Bestiary milestones", Category.SKYBLOCK, Section.COMBAT, RuleAction.COMPACT,
         description = "The BESTIARY block, merged into one line",
         tab = Tab.COMBAT)
+    val ARACHNE = Group("arachne-summon", "Arachne summons", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
+        description = "'☄ Player placed an Arachne's Calling!' and its Crystal, from everyone in the Den",
+        tab = Tab.COMBAT)
     val COMBAT_HEAL = Group("combat", "Combat / heal", Category.SKYBLOCK, Section.COMBAT, RuleAction.HIDE,
         description = "Damage taken, healing, buffs, tethers, orbs",
         tab = Tab.COMBAT)
@@ -50,6 +53,18 @@ object Combat {
                 "^\\[(?:BOSS|STATUE)] |^(?:${ChatRules.WORLD_BOSSES}): |^ *[A-Z][A-Z ]+ DOWN!| has spawned!$",
                 compact = { it.raw.replaceFirst(BOSS_TAG, "") },
                 sample = "§c[BOSS] Arachne§r§f: You dare disturb me?")
+        } +
+        rules(ARACHNE) {
+            // Tout le monde pose ses callings dans la Den : quatre lignes par invocation, une par
+            // joueur. Le Crystal se dit sans apostrophe et sans compteur, il réveille seul.
+            rule("arachne-summon", RuleAction.HIDE,
+                "^☄ (\\S+) placed an Arachne(?:'s)? (Calling|Crystal)!(?: (Something is awakening!))?(?: \\((\\d+)/(\\d+)\\))?$",
+                compact = {
+                    "§5☄ ${Fmt.rawSpan(it.raw, it[1], "§7")} §8· §d${it[2]}" +
+                        (if (it[4].isEmpty()) "" else " §8· §e${it[4]}/${it[5]}") +
+                        (if (it[3].isEmpty()) "" else " §cawakening")
+                },
+                sample = "§4☄ §aThe_Maxi §eplaced an §9Arachne's Calling! §e(1/4)")
         } +
         rules(DAMAGE) {
             rule("damage-spam", RuleAction.GREY,

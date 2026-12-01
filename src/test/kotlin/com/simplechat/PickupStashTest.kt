@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 class PickupStashTest {
 
     private val cfg = RuleConfig.DEFAULT
+    private val button = Verdict.Replace("§bStash §7· §6[PICK UP]")
 
     @BeforeEach fun clear() = PickupStash.reset()
 
@@ -100,13 +101,17 @@ class PickupStashTest {
             cfg.copy(groupActions = mapOf(PickupStash.SETTING to RuleAction.HIDE)))) {
             PickupStash.process("You have 18 items stashed away!", cfg)
             PickupStash.process("(This totals 16 types of items stashed!)", changed)
-            assertNull(PickupStash.process(">>> CLICK HERE to pick them up! <<<", cfg))
+            assertEquals(button, PickupStash.process(">>> CLICK HERE to pick them up! <<<", cfg))
         }
     }
 
-    @Test fun `incomplete compact block does not swallow the pickup button`() {
+    @Test fun `an incomplete block still compacts to the pickup button`() {
         PickupStash.process("You have 18 items stashed away!", cfg)
-        assertEquals(Verdict.Pass, PickupStash.process(">>> CLICK HERE to pick them up! <<<", cfg))
+        assertEquals(button, PickupStash.process(">>> CLICK HERE to pick them up! <<<", cfg))
+    }
+
+    @Test fun `the reminder Hypixel repeats on its own is the button alone`() {
+        assertEquals(button, PickupStash.process(">>> CLICK HERE to pick them up! <<<", cfg))
     }
 
     @Test fun `HIDE also handles stash lines without a pending block`() {

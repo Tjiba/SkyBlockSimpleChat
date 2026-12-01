@@ -2,16 +2,21 @@
 
 All notable changes to Skyblock Simple Chat.
 
-## [1.13] - 2026-11-30
+## [1.14] - 2026-11-30
 
 ### Fixed
 - The Tree Gift came back in full. Hypixel now tells it as a block — a bar, `TREE GIFT`, the share you cut, the rewards, then `BONUS GIFT` with its perk and what fell from the tree — where it used to be one line, so nothing matched it any more. The block is back to one line. It folds into `(xN)` on the gift alone, so a lucky swing no longer breaks the count of all the others: the line on screen is the gift that just happened, the counter keeps running under it. Everything the bonus gives is counted on hover with the rest of the session, and `/ssc treegift` lists it; only a legendary or better stays on the line, since a 10% perk drops all day and a Chameleon Shard does not. The one-line wording Hypixel used before is matched by the same rule: it is what SkyHanni rebuilds the block into, so the gift stays formatted either way without the player having a second setting to find. The rare drops SkyHanni lists under it (`- Chameleon`, `- A wild Phanpyre appeared!`) are attached to that gift, counted on hover like the rest. A rare drop whose tail reads `(+1 ✴ SkyHanni User Luck)` instead of a Magic Find is now compacted too.
 
 ### Added
 - The `BESTIARY` block — a bar, the header, the mob and its new tier, five reward lines that only ever repeat that tier, sometimes a `BESTIARY MILESTONE`, then the closing bar — is merged into one line under `Bestiary milestones` in the Combat page. The mob, its tier, the SkyBlock XP and the milestone are kept on the line; the whole block, rewards included, goes to its hover, so nothing is lost. A blank line between an opening bar and its header no longer stays behind when a block is merged. SkyHanni folds the same block its own way, into a `BESTIARY <mob> <tier>` line preceded by a `BESTIARY MILESTONE` one: those two are merged into the same single line, so the format holds either way.
+- `Arachne summons` under COMBAT: `☄ Player placed an Arachne's Calling! (2/4)`, the `Something is awakening!` of the fourth, and the Crystal, which Hypixel writes without the apostrophe and without a count since it wakes her on its own. Hidden by default; COMPACT keeps who placed it, which item and the count when there is one.
 - `Magic Find color` sits under `Prefix` and `Magic Find` in the RARE DROPS settings: the tail after the item takes the color you pick, dark grey as before by default, and the preview follows as you drag the picker.
+- `BIN auction announcements` under ECONOMY: Hypixel sends one in four messages — `BIN Auction started for X!`, a bar, the seller and the price, a bar — and the two bars stayed behind on their own, piling up in `(xN)` as the same item sold again and again. The four become one line, the item, its price and who put it up.
+- `Click to copy a message` chooses which click copies a line of the open chat: OFF, Ctrl+click, Shift+click or right click. It used to be the right click with no way to give it back, which is one of the two clicks the game already has. OFF is the default, and the modifier ones leave a plain left click to its clickable links.
 
 ### Fixed
+- The hover of a merged block no longer carries Hypixel's centering: it pads its blocks with a `§f` followed by spaces, which `trim` leaves behind since they sit after a color code, so the tooltip opened with a wide empty margin to the left of its text.
+- The stash reminder went through untouched when it came alone. Hypixel repeats `>>> CLICK HERE to pick them up! <<<` every minute, but only sends the total that precedes it the first time, so the merge had nothing to hold on to and left its centered banner in the chat. On its own it now reads `Stash · [PICK UP]`, the button and nothing else.
 - A collapsed group previewed its first rule even when that rule was hidden, so hiding ordinary rare drops left a struck-through line to speak for the two tiers that still show. It now previews a rule that still shows, and falls back to the struck line only when the whole group is hidden.
 
 ### Changed

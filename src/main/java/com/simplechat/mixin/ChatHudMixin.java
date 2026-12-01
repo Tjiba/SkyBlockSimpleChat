@@ -291,6 +291,7 @@ public abstract class ChatHudMixin implements IHscChat {
         if (v == null && !foreign) v = com.simplechat.LilySummary.INSTANCE.process(clean, cfg);
         if (v == null && !foreign) v = com.simplechat.BestiaryBlock.INSTANCE.process(clean, legacy, cfg);
         // Le pavé de coffre se reconnaît à la couleur de ses barres : il lui faut le brut.
+        if (v == null && !foreign) v = com.simplechat.AuctionBlock.INSTANCE.process(clean, legacy, cfg);
         if (v == null && !foreign) v = com.simplechat.MiningSummary.INSTANCE.process(clean, legacy, cfg);
         if (v == null && !foreign) v = com.simplechat.PickupStash.INSTANCE.process(clean, cfg, legacy);
         if (v == null && !foreign) v = com.simplechat.HoppityCompact.INSTANCE.process(clean, cfg.getSkyblockEnabled() && cfg.getCompactHoppity());

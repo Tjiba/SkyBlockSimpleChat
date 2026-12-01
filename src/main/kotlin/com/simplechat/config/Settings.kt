@@ -12,6 +12,9 @@ enum class RareDropStyle { FULL, SHORT, ITEM }
 /** Comment le Magic Find est écrit derrière l'objet, ou pas du tout. */
 enum class MagicFindStyle { OFF, STAR, TEXT }
 
+/** Le clic qui copie une ligne du chat ouvert, ou rien. */
+enum class CopyClick { OFF, CTRL_CLICK, SHIFT_CLICK, RIGHT_CLICK }
+
 object Settings : HscConfig("simplechat/config") {
 
     /** Plafond de l'historique : borne du réglage, du repli en (xN) et du mixin. */
@@ -60,6 +63,11 @@ object Settings : HscConfig("simplechat/config") {
         description = "Recolor the white words of compact messages with your theme color"
     }
     var compactThemeColor by color(Color(0x55FFFF).rgb) { name = "Theme color" }
+
+    var copyClick by enum(CopyClick.OFF) {
+        name = "Click to copy a message"
+        description = "Which click copies a message's text in the open chat. OFF leaves every click to the game"
+    }
 
     var chatTabs by boolean(true) {
         name = "Enable chat tabs"

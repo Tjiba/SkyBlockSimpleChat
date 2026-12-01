@@ -2,6 +2,7 @@ package com.simplechat
 
 import com.simplechat.config.RuleConfig
 import com.simplechat.engine.ChatRules
+import com.simplechat.engine.LegacyText
 import com.simplechat.engine.RuleAction
 import com.simplechat.engine.Verdict
 import java.util.regex.Pattern
@@ -96,7 +97,7 @@ object BestiaryBlock {
         if (milestoneNext && step.matches()) {
             milestoneNext = false
             milestone = step.group(2)
-            body += legacy.trim()
+            body += unpad(legacy)
             return update(action)
         }
 
@@ -104,19 +105,19 @@ object BestiaryBlock {
         if (tier.matches()) {
             if (mob.isNotEmpty()) { reset(); return null }
             mob = tier.group(1); from = tier.group(2); to = tier.group(3)
-            body += legacy.trim()
+            body += unpad(legacy)
             return update(action)
         }
 
         val x = XP.matcher(clean)
         if (x.matches()) {
             xp = x.group(1)
-            body += legacy.trim()
+            body += unpad(legacy)
             return update(action)
         }
         // Les autres gains ne font que répéter le palier : +3 Magic Find, +3 Strength, +2% coins.
         // Ils ne quittent pas le pavé pour autant, ils passent au survol.
-        if (REWARD.matcher(clean).matches()) { body += legacy.trim(); return Verdict.Hide }
+        if (REWARD.matcher(clean).matches()) { body += unpad(legacy); return Verdict.Hide }
         // La barre de fin ferme le pavé sans le déplacer.
         if (isSeparator(clean)) {
             reset()
@@ -151,6 +152,21 @@ object BestiaryBlock {
     private fun clearBlock() {
         active = false; seen = 0; milestoneNext = false
         mob = ""; from = ""; to = ""; xp = null; milestone = null; body.clear()
+    }
+
+    // Hypixel centre le pavé avec des §f suivis d'espaces : `trim` ne voit pas ceux qui sont
+    // derrière un code et le survol se retrouve avec une marge vide. SkyHanni jette le §f puis
+    // trim ; on fait pareil, en retirant aussi les espaces coincés entre deux codes.
+    private val LEAD = Pattern.compile("^((?:${LegacyText.CODE})*)\\s+")
+    private val TRAIL = Pattern.compile("\\s+((?:${LegacyText.CODE})*)\$")
+
+    private fun unpad(legacy: String): String {
+        var s = legacy.replace("§f", "")
+        while (true) {
+            val next = LEAD.matcher(s).replaceFirst("$1")
+            if (next == s) return TRAIL.matcher(next).replaceFirst("$1")
+            s = next
+        }
     }
 
     private fun enabled(cfg: RuleConfig) = cfg.masterEnabled && cfg.skyblockEnabled

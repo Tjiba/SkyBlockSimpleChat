@@ -25,6 +25,10 @@ object Economy {
     val COINS = Group("coins", "Coins and purchases", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
         description = "Coins received, items bought, and the 'Withdrawing…' progress lines",
         tab = Tab.ECONOMY)
+    val BIN_AUCTION = Group("bin-auction", "BIN auction announcements", Category.SKYBLOCK, Section.ECONOMY,
+        RuleAction.COMPACT,
+        description = "The four-message BIN announcement, bars included, merged into one line",
+        tab = Tab.ECONOMY)
 
     val rules =
         rules(COINS) {
@@ -75,6 +79,15 @@ object Economy {
                 compact = { "" },
                 sample = "§7Withdrawing coins...",
                 title = "Transfer in progress")
+        } +
+        rules(BIN_AUCTION) {
+            // Jamais atteinte en jeu : AuctionBlock tranche avant. Elle existe pour le réglage
+            // et pour montrer dans l'aperçu ce que la fusion produit.
+            rule("bin-auction", RuleAction.COMPACT,
+                "^(?:BIN )?Auction started for (.+?)!$",
+                compact = { "§6BIN §r§fHilt of Revelations §8· §6180.0k §8· §7[MVP+] LaMeteo" },
+                sample = "§eBIN Auction started for §fHilt of Revelations§e!",
+                title = "BIN auction announcement")
         } +
         rules(SACKS) {
             // Les sacs se vident aussi : un retrait arrive en "-12 items", en rouge plutôt qu'en vert.

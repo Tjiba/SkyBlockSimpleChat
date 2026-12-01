@@ -3,6 +3,7 @@ package com.simplechat.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.simplechat.HscChatAccess;
 import com.simplechat.IHscChat;
+import com.simplechat.config.CopyClick;
 import com.simplechat.config.Settings;
 import com.simplechat.engine.LegacyText;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Interactions chat : clic-droit = copie (+ « Copied! »), Ctrl+F = recherche live,
+ * Interactions chat : clic de copie au choix (+ « Copied! »), Ctrl+F = recherche live,
  * onglets All/Local/Party/Guild au-dessus de la saisie (filtrage et routage d'envoi selon les réglages).
  * Tout est confort : require=0 partout — si un patch MC casse un injector, la feature se
  * désactive au lieu de crasher le jeu.
@@ -100,21 +101,30 @@ public class ChatScreenMixin {
                 }
             }
         }
-        // Clic droit = copie.
-        if (event.button() == InputConstants.getKey("key.mouse.right").getValue()) {
-            IHscChat chat = HscChatAccess.current;
-            if (chat == null) return;
-            GuiMessage msg = chat.hsc$messageAt(event.x(), event.y());
-            if (msg == null) return;
-            // Hypixel laisse ses « § » dans le texte du composant : collés ailleurs ils ressortent
-            // en « 6lPET DROP! ». On copie ce qui est lisible, l'espacement d'origine gardé.
-            Minecraft.getInstance().keyboardHandler.setClipboard(
-                    LegacyText.INSTANCE.strip(msg.content().getString()));
-            HscChatAccess.copyTime = System.currentTimeMillis();
-            HscChatAccess.copyX = (int) event.x();
-            HscChatAccess.copyY = (int) event.y();
-            cir.setReturnValue(true);
-        }
+        // Le clic choisi dans les réglages copie la ligne sous le curseur.
+        if (!hsc$copies(event)) return;
+        IHscChat chat = HscChatAccess.current;
+        if (chat == null) return;
+        GuiMessage msg = chat.hsc$messageAt(event.x(), event.y());
+        if (msg == null) return;
+        // Hypixel laisse ses « § » dans le texte du composant : collés ailleurs ils ressortent
+        // en « 6lPET DROP! ». On copie ce qui est lisible, l'espacement d'origine gardé.
+        Minecraft.getInstance().keyboardHandler.setClipboard(
+                LegacyText.INSTANCE.strip(msg.content().getString()));
+        HscChatAccess.copyTime = System.currentTimeMillis();
+        HscChatAccess.copyX = (int) event.x();
+        HscChatAccess.copyY = (int) event.y();
+        cir.setReturnValue(true);
+    }
+
+    /** Ce clic est-il celui qui copie ? Ctrl et Shift se greffent sur le clic gauche, qui garde
+     *  ses liens cliquables quand le modificateur n'est pas tenu. */
+    private static boolean hsc$copies(MouseButtonEvent event) {
+        CopyClick mode = Settings.INSTANCE.getCopyClick();
+        if (mode == CopyClick.OFF) return false;
+        if (mode == CopyClick.RIGHT_CLICK) return event.button() == InputConstants.getKey("key.mouse.right").getValue();
+        if (event.button() != InputConstants.getKey("key.mouse.left").getValue()) return false;
+        return mode == CopyClick.CTRL_CLICK ? event.hasControlDown() : event.hasShiftDown();
     }
 
     private void hsc$selectTab(int i) {
