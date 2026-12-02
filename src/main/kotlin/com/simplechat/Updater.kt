@@ -82,7 +82,7 @@ object Updater {
         conn.requestMethod = "GET"
         conn.connectTimeout = 5000
         conn.readTimeout = 5000
-        conn.setRequestProperty("User-Agent", "SkyblockSimpleChat-Mod")
+        conn.setRequestProperty("User-Agent", "SkyBlockSimpleChat-Mod")
         if (conn.responseCode != 200) { conn.disconnect(); return null }
         val json = conn.inputStream.bufferedReader().use { it.readText() }
         conn.disconnect()

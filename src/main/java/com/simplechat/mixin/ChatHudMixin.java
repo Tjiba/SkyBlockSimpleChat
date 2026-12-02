@@ -251,6 +251,7 @@ public abstract class ChatHudMixin implements IHscChat {
         if (!clean.isEmpty()) hsc$lastSeparator = null;
         // Le séparateur appartient au résumé seulement si son en-tête arrive juste après.
         if (separator != null && (com.simplechat.SafariSummary.INSTANCE.trimsOpening(clean, cfg)
+                || com.simplechat.AuctionBlock.INSTANCE.trimsOpening(clean, cfg)
                 || com.simplechat.TreeGiftBlock.INSTANCE.trimsOpening(clean, cfg)
                 || com.simplechat.MiningSummary.INSTANCE.trimsOpening(clean, cfg)
                 || com.simplechat.BestiaryBlock.INSTANCE.trimsOpening(clean, cfg)

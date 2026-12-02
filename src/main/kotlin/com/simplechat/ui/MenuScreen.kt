@@ -21,16 +21,17 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.StringUtil
 
 /**
  * Menu de config 100% custom. Fenêtre en verre translucide, coins arrondis,
  * fond flou. Nav en sidebar · réglages · preview. Stockage : config/HscConfig (JSON maison).
  * Rendu direct via GuiGraphicsExtractor : une impl shared, API 2D identique entre versions.
  */
-class MenuScreen(private val parent: Screen?) : Screen(
+class MenuScreen(private val parent: Screen?, query: String = "") : Screen(
     Minecraft.getInstance(),
     Minecraft.getInstance().font,
-    Component.literal("Skyblock Simple Chat"),
+    Component.literal("SkyBlock Simple Chat"),
 ) {
     private var currentCategory: String? = null
     private var topTab: String? = null
@@ -196,7 +197,11 @@ class MenuScreen(private val parent: Screen?) : Screen(
 
     // Après les champs qu'il remplit : construire la page ouvre les barres de groupe, et une
     // init en tête de classe les trouverait encore nulles.
-    init { select(HOME.takeIf { it in Settings.categories }) }
+    // `/ssc <mot>` ouvre le menu déjà filtré : le joueur cherche un réglage, pas une page.
+    init {
+        select(HOME.takeIf { it in Settings.categories })
+        if (query.isNotEmpty()) { searchQuery = query.lowercase(); refresh() }
+    }
 
     /** Barre d'un groupe : une liste déroulante qui recopie son choix dans toutes ses phrases. */
     private fun bulkRow(groupId: String): Setting? {
@@ -264,6 +269,8 @@ class MenuScreen(private val parent: Screen?) : Screen(
                 items.addAll(bulks)
                 items.addAll(hits)
             }
+            // Page vide : sans ça, une recherche sans résultat ressemble à un menu cassé.
+            if (items.isEmpty()) items.add(Header("NOTHING MATCHES \"${searchQuery.uppercase()}\""))
             return
         }
         val byId = settingsOf(categoryConfig(currentCategory))
@@ -904,6 +911,10 @@ class MenuScreen(private val parent: Screen?) : Screen(
         return super.mouseReleased(event)
     }
 
+    /** Le presse-papier ramené à ce qu'un champ d'une ligne porte : ni saut de ligne ni §, que
+     *  la recherche d'une règle perso retire de toute façon du message avant de comparer. */
+    private fun clipboard() = StringUtil.filterText(Minecraft.getInstance().keyboardHandler.clipboard)
+
     private fun commitFocused() {
         val row = focused ?: return
         when (row.kind) {
@@ -937,6 +948,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
         if (picker != null) { if (key == InputConstants.getKey("key.keyboard.escape").value) picker = null; return true }
         if (openDropdown != null) { if (key == InputConstants.getKey("key.keyboard.escape").value) openDropdown = null; return true }
         if (searchFocused) {
+            if (event.isPaste()) { searchQuery += clipboard(); scroll = 0; previewScroll = 0; refresh(); return true }
             when (key) {
                 InputConstants.getKey("key.keyboard.escape").value -> { searchQuery = ""; searchFocused = false; scroll = 0; previewScroll = 0; refresh() }
                 InputConstants.getKey("key.keyboard.enter").value, InputConstants.getKey("key.keyboard.keypad.enter").value -> searchFocused = false
@@ -945,6 +957,7 @@ class MenuScreen(private val parent: Screen?) : Screen(
             return true
         }
         if (focused != null) {
+            if (event.isPaste()) { editBuffer += clipboard(); return true }
             when (key) {
                 InputConstants.getKey("key.keyboard.escape").value, InputConstants.getKey("key.keyboard.enter").value -> { commitFocused(); focused = null }
                 InputConstants.getKey("key.keyboard.backspace").value -> if (editBuffer.isNotEmpty()) editBuffer = editBuffer.dropLast(1)

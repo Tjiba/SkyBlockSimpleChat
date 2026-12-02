@@ -248,6 +248,11 @@ object SkyBlockCleanup : HscCategory("SkyBlock") {
         description = "Merge 'You found X' + 'New/Duplicate Rabbit!' into one short line"
     }
 
+    var bankCoop by boolean(true) {
+        name = "Mark the co-op bank"
+        description = "A co-op account move reads 'Bank co-op +15.7M', the personal one stays 'Bank +15.7M'"
+    }
+
     var bazaarItemsColor by color(Color(0xFFAA00).rgb) {
         name = "Bazaar batch: items"
         description = "Color of the item count when several orders are merged into one line"

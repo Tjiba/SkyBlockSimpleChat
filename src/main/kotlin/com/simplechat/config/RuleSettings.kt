@@ -58,6 +58,7 @@ object RuleSettings {
      * absente du fichier reprend la valeur du groupe, sinon le joueur repartirait sur les défauts.
      */
     fun migrate(root: JsonObject) {
+        carryMoved(root)
         for (group in Registry.groups) {
             val phrases = perPhrase(group)
             if (phrases.isEmpty()) continue
@@ -69,6 +70,23 @@ object RuleSettings {
                 val entry = categoryOf(group.category).entries[rule.id] ?: continue
                 entry.setEnum(entry.coerce(action))
             }
+        }
+    }
+
+    /** Phrase passée d'une catégorie à une autre : son réglage est resté écrit sous l'ancienne,
+     *  et la nouvelle ne le trouve pas. Sans reprise le joueur repart au défaut du groupe
+     *  d'arrivée, qui n'est pas celui qu'il avait choisi. */
+    private val MOVED_FROM = mapOf("bank-interest" to Category.LOBBY)
+
+    private fun carryMoved(root: JsonObject) {
+        for ((id, from) in MOVED_FROM) {
+            val rule = Registry.rules.firstOrNull { it.id == id } ?: continue
+            val category = categoryOf(rule.group.category)
+            if ((root.get(category.id) as? JsonObject)?.has(id) == true) continue
+            val legacy = (root.get(configId(from)) as? JsonObject)?.get(id)?.asString ?: continue
+            val action = runCatching { RuleAction.valueOf(legacy) }.getOrNull() ?: continue
+            val entry = category.entries[id] ?: continue
+            entry.setEnum(entry.coerce(action))
         }
     }
 

@@ -105,6 +105,8 @@ object Preview {
     /** Phrase d'exemple d'un réglage qui n'a ni règle ni ligne toute faite. */
     private val OWN_SAMPLE: Map<String, String> = mapOf(
         "soloClass" to "§eYour Mage stats are doubled because you are the only player using this class!",
+        // La règle de la banque a l'exemple du compte perso : la marque ne se voit que sur l'autre.
+        "bankCoop" to "§aDeposited §r§615.7M coins§r§a! There's now §r§647.4M coins §r§ain the account!",
     )
 
     private val ruleIdsByGroup: Map<String, List<String>> =

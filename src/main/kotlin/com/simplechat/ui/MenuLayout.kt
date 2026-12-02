@@ -28,7 +28,7 @@ object MenuLayout {
             // Avec les règles qu'ils habillent, sous leur en-tête : régler la forme d'un drop
             // rare en haut d'une page dont les drops rares sont au milieu ne parlait à personne.
             Section.RARE_DROPS to listOf("rareDropStyle", "rareDropMagicFind", "rareDropMagicFindColor"),
-            Section.ECONOMY to listOf("bazaarItemsColor", "bazaarSalesColor")),
+            Section.ECONOMY to listOf("bazaarItemsColor", "bazaarSalesColor", "bankCoop")),
     )
     private val CATEGORY_EXTRAS: Map<Category, List<String>> = mapOf(
         Category.LOBBY to listOf("enabled"),

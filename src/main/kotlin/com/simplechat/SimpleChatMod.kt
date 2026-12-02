@@ -18,6 +18,7 @@ object SimpleChatMod : ClientModInitializer {
     @JvmField val LOGGER = LoggerFactory.getLogger("simplechat")
 
     private var pendingConfig = false
+    private var pendingSearch = ""
 
     override fun onInitializeClient() {
         LOGGER.info(Msg.MOD_LOADED.get())
@@ -78,6 +79,13 @@ object SimpleChatMod : ClientModInitializer {
                             Component.literal("§6[§bSimple§fChat§6] §7Debug log $state§7, see logs/latest.log"))
                         1
                     })
+                    // Un mot derrière /ssc est une recherche : les sous-commandes passent
+                    // avant, Brigadier essaie ses littéraux en premier.
+                    .then(ClientCommands.argument("search", StringArgumentType.greedyString()).executes { ctx ->
+                        pendingSearch = StringArgumentType.getString(ctx, "search")
+                        pendingConfig = true
+                        1
+                    })
                     .executes { pendingConfig = true; 1 }
             )
             // Brigadier distingue la casse : /SSC n'est pas /ssc. Tout-minuscule et tout-majuscule
@@ -102,7 +110,9 @@ object SimpleChatMod : ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             if (!pendingConfig) return@register
             pendingConfig = false
-            val screen = openConfig(null)
+            val query = pendingSearch
+            pendingSearch = ""
+            val screen = openConfig(null, query)
             if (screen != null) Screens.set(client, screen)
             else client.player?.sendSystemMessage(Component.literal("Failed to open the settings screen."))
         }
@@ -133,7 +143,7 @@ object SimpleChatMod : ClientModInitializer {
         client.player?.sendSystemMessage(Component.literal("§6[§bSimple§fChat§6] §f$name §7$verb $state"))
     }
 
-    private fun openConfig(parent: Screen?): Screen? = runCatching {
-        ConfigScreens.open(parent)
+    private fun openConfig(parent: Screen?, query: String = ""): Screen? = runCatching {
+        ConfigScreens.open(parent, query)
     }.onFailure { LOGGER.error("Failed to open config screen", it) }.getOrNull()
 }

@@ -45,7 +45,7 @@ object Registry {
         Economy.SACKS, Economy.PICKUP_STASH, Economy.LOOT_SHARE, Economy.GEXP, Economy.RARE_REWARD,
         // Avant Coins : les deux couleurs du lot Bazaar ouvrent la section et doivent tomber
         // sur le groupe qu'elles habillent, pas huit réglages plus haut.
-        Bazaar.BAZAAR, Economy.COINS, Economy.BIN_AUCTION, Notifications.NAGS,
+        Bazaar.BAZAAR, Economy.COINS, Economy.BANK, Notifications.NAGS,
         Server.PROFILE_ID, Server.ROUTING,
         Transitions.TRANSITIONS, Transitions.SHARE, Notifications.NOTIFICATIONS,
         Dungeons.DIALOGUE, Dungeons.DOORS, Dungeons.ROOMS, Dungeons.PUZZLES, Dungeons.BLESSINGS,

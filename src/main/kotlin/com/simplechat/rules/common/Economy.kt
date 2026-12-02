@@ -23,11 +23,10 @@ object Economy {
         tab = Tab.ECONOMY)
 
     val COINS = Group("coins", "Coins and purchases", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
-        description = "Coins received, items bought, and the 'Withdrawing…' progress lines",
+        description = "Coins received, items bought, auctions, and the 'Withdrawing…' progress lines",
         tab = Tab.ECONOMY)
-    val BIN_AUCTION = Group("bin-auction", "BIN auction announcements", Category.SKYBLOCK, Section.ECONOMY,
-        RuleAction.COMPACT,
-        description = "The four-message BIN announcement, bars included, merged into one line",
+    val BANK = Group("bank", "Bank", Category.SKYBLOCK, Section.ECONOMY, RuleAction.COMPACT,
+        description = "Deposits, withdrawals and interest, personal account and co-op",
         tab = Tab.ECONOMY)
 
     val rules =
@@ -45,30 +44,36 @@ object Economy {
                 },
                 sample = "§aYou bought §fGrand Experience Bottle §afor §64,365 Coins§a!",
                 title = "Item bought")
-            // Banque, hôtel des ventes, mort : la même famille, le solde en trop à chaque fois.
-            rule("bank-move", RuleAction.COMPACT,
-                "^You have (deposited|withdrawn) ([\\d,.]+[KMB]?) coins! You now have ([\\d,.]+[KMB]?) coins",
-                compact = {
-                    val sign = if (it[1] == "deposited") "§a+" else "§c-"
-                    "§6Bank $sign${it[2]} §8· §7${it[3]}"
-                },
-                sample = "§aYou have deposited 56.2M coins! You now have 56.2M coins in your account!",
-                title = "Bank deposit / withdrawal")
-            rule("bank-interest-away", RuleAction.COMPACT,
-                "^Since you've been away you earned ([\\d,.]+) coins as interest",
-                compact = { "§6Bank §a+${it[1]} §7interest" },
-                sample = "§6Since you've been away you earned §a0 coins §6as interest in your personal bank account!",
-                title = "Bank interest")
             rule("coins-lost", RuleAction.COMPACT,
                 "^You died and lost ([\\d,.]+) coins!$",
                 compact = { "§c-${Fmt.shortNum(it[1])} coins §8· death" },
                 sample = "§cYou died and lost §c39,840.8 coins§c!",
                 title = "Coins lost on death")
+            // Jamais atteinte en jeu : AuctionBlock tranche avant. Elle existe pour le réglage
+            // et pour montrer dans l'aperçu ce que la fusion produit.
+            rule("bin-auction", RuleAction.COMPACT,
+                "^(?:BIN )?Auction started for (.+?)!$",
+                compact = { "§6BIN §r§fHilt of Revelations §8· §6180.0k §8· §7[MVP+] LaMeteo" },
+                sample = "§eBIN Auction started for §fHilt of Revelations§e!",
+                title = "BIN auction announcement")
             rule("auction-collected", RuleAction.COMPACT,
                 "^(.+?) collected an auction for ([\\d,.]+) coins!$",
                 compact = { "§6+${Fmt.shortNum(it[2])} §7auction" },
                 sample = "§a[MVP+] LaMeteo collected an auction for 3,663,000 coins!",
                 title = "Auction collected")
+            // Une vente aux enchères encaissée arrive en deux temps : l'avis, qui porte le bouton
+            // pour récupérer les coins, puis la ligne d'encaissement. Un réglage chacun : le
+            // second redit le premier, mais c'est lui qui donne le montant touché.
+            rule("auction-sold-notice", RuleAction.COMPACT,
+                "^\\[Auction] (.+?) bought (.+?) for ([\\d,.]+) coins",
+                compact = { "§6Auction §r${Fmt.rawSpan(it.raw, it[2])} §8· §6${Fmt.shortNum(it[3])} §8· §7${it[1]}" },
+                sample = "§6[Auction] §aemwo §fbought §aWashed-up Souvenir §ffor §6150,000 coins",
+                title = "Auction sold (notice)")
+            rule("auction-sold", RuleAction.COMPACT,
+                "^You collected ([\\d,.]+) coins from selling (.+?) to (.+?) in an auction!$",
+                compact = { "§6+${Fmt.shortNum(it[1])} §8· ${Fmt.rawSpan(it.raw, it[2])} §8· §7${it[3]}" },
+                sample = "§aYou collected §6150,000 coins §afrom selling §dWashed-up Souvenir §ato §b[MVP+] emwo §ain an auction!",
+                title = "Auction sale collected")
             rule("coins-purchased", RuleAction.COMPACT,
                 "^You purchased (.+?) for ([\\d,.]+) coins!$",
                 compact = { "§6- ${Fmt.rawSpan(it.raw, it[1])} §8· §6${Fmt.shortNum(it[2])}" },
@@ -80,14 +85,34 @@ object Economy {
                 sample = "§7Withdrawing coins...",
                 title = "Transfer in progress")
         } +
-        rules(BIN_AUCTION) {
-            // Jamais atteinte en jeu : AuctionBlock tranche avant. Elle existe pour le réglage
-            // et pour montrer dans l'aperçu ce que la fusion produit.
-            rule("bin-auction", RuleAction.COMPACT,
-                "^(?:BIN )?Auction started for (.+?)!$",
-                compact = { "§6BIN §r§fHilt of Revelations §8· §6180.0k §8· §7[MVP+] LaMeteo" },
-                sample = "§eBIN Auction started for §fHilt of Revelations§e!",
-                title = "BIN auction announcement")
+        rules(BANK) {
+            // Le compte co-op dit la même chose en d'autres mots : "Deposited 15.7M coins! There's
+            // now 47.4M coins in the account!", le perso "You have deposited … You now have …".
+            rule("bank-move", RuleAction.COMPACT,
+                "^(?:You have (deposited|withdrawn) ([\\d,.]+[KMB]?) coins! You now have ([\\d,.]+[KMB]?) coins" +
+                    "|(Deposited|Withdrew) ([\\d,.]+[KMB]?) coins!(?: There's now ([\\d,.]+[KMB]?) coins)?)",
+                compact = {
+                    val coop = it[1].isEmpty()
+                    val verb = if (coop) it[4] else it[1]
+                    val sign = if (verb == "deposited" || verb == "Deposited") "§a+" else "§c-"
+                    val balance = it[3].ifEmpty { it[6] }
+                    val head = if (coop && it.cfg.bankCoop) "§6Bank co-op" else "§6Bank"
+                    "$head $sign${it[2].ifEmpty { it[5] }}" + if (balance.isEmpty()) "" else " §8· §7$balance"
+                },
+                sample = "§aYou have deposited 56.2M coins! You now have 56.2M coins in your account!",
+                title = "Deposit / withdrawal")
+            rule("bank-interest-away", RuleAction.COMPACT,
+                "^Since you've been away you earned ([\\d,.]+) coins as interest",
+                compact = { "§6Bank §a+${it[1]} §7interest" },
+                sample = "§6Since you've been away you earned §a0 coins §6as interest in your personal bank account!",
+                title = "Interest while away")
+            // Venait des notifications Lobby, cachée, sous le même libellé que celle d'au-dessus :
+            // deux pages pour deux phrases du même compte. Voir RuleSettings.MOVED_FROM.
+            rule("bank-interest", RuleAction.COMPACT,
+                "^You have just received ([\\d,]+) coins as interest",
+                compact = { "§6Bank §a+${Fmt.shortNum(it[1])} §7interest" },
+                sample = "§aYou have just received §612,000 coins §aas interest in your personal bank account!",
+                title = "Interest received")
         } +
         rules(SACKS) {
             // Les sacs se vident aussi : un retrait arrive en "-12 items", en rouge plutôt qu'en vert.

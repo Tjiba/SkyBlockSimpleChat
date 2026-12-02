@@ -60,11 +60,6 @@ object Notifications {
             compact = { "§7Plasmaflux removed" },
             sample = "§cYour previous Plasmaflux Power Orb was removed!",
             title = "Plasmaflux orb removed")
-        rule("bank-interest", RuleAction.HIDE,
-            "^You have just received ([\\d,]+) coins as interest",
-            compact = { "§6+${Fmt.shortNum(it[1])} coins §7(interest)" },
-            sample = "You have just received 12,000 coins as interest in your personal bank account!",
-            title = "Bank interest")
         rule("invisibug", RuleAction.HIDE,
             "^You caught yourself an invisibug!",
             compact = { "§a+ §fInvisibug" },

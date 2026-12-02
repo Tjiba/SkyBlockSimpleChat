@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="src/main/resources/assets/simplechat/icon.png" width="128" alt="Skyblock Simple Chat icon">
+<img src="src/main/resources/assets/simplechat/icon.png" width="128" alt="SkyBlock Simple Chat icon">
 
-# Skyblock Simple Chat
+# SkyBlock Simple Chat
 
 **Client-side Fabric mod that reformats Hypixel chat (lobbies + SkyBlock) so it stays readable.**
 

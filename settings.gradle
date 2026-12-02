@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'HypixelSimpleChat'
+rootProject.name = 'SkyBlockSimpleChat'

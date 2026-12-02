@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "simplechat",
   "version": "${version}",
-  "name": "Skyblock Simple Chat",
+  "name": "SkyBlock Simple Chat",
   "description": "Reformats Hypixel chat (lobbies + SkyBlock) into a clean, readable version — nothing lost. Commands: /ssc (or /skyblocksimplechat, /hsc), /ssc update",
   "authors": ["Tjiba"],
   "license": "LGPL-3.0-or-later",
@@ -24,7 +24,7 @@
   },
   "contact": {
     "website": "https://modrinth.com/mod/skyblocksimplechat",
-    "sources": "https://github.com/Tjiba/HypixelSimpleChat",
-    "issues": "https://github.com/Tjiba/HypixelSimpleChat/issues"
+    "sources": "https://github.com/Tjiba/SkyBlockSimpleChat",
+    "issues": "https://github.com/Tjiba/SkyBlockSimpleChat/issues"
   }
 }

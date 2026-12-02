@@ -143,7 +143,9 @@ object Drops {
             "You have .+ unclaimed .+",
             sample = "§eYou have 3 unclaimed event rewards!",
             title = "Unclaimed rewards")
-        rule("claim-reminder", RuleAction.HIDE,
+        // OFF de base : la ligne porte le clic qui ouvre le menu des récompenses, la cacher
+        // d'office retire le bouton.
+        rule("claim-reminder", RuleAction.OFF,
             "^(?:>>> CLICK HERE to claim! <<<|Event rewards are deleted after 10 SkyBlock years!)$",
             sample = "   >>> CLICK HERE to claim! <<<",
             title = "Claim reminder")

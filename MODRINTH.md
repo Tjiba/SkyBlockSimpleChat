@@ -1,10 +1,10 @@
 <div align="center">
 
-# Skyblock Simple Chat
+# SkyBlock Simple Chat
 
 ### Your chat. Your rules.
 
-<img src="https://cdn.modrinth.com/data/cached_images/d766bdd385805778d65171cab8422686c4114c56.jpeg" width="124" alt="Skyblock Simple Chat">
+<img src="https://cdn.modrinth.com/data/cached_images/d766bdd385805778d65171cab8422686c4114c56.jpeg" width="124" alt="SkyBlock Simple Chat">
 
 Cleans up Hypixel Skyblock chat, 200+ formatted msg , chat tabs, History, search, change color etc...
 
@@ -81,7 +81,7 @@ Running a Discord bridge in your guild? Simple Chat cleans up its relayed messag
 
 Made with ❤️ by **[Tjiba](https://github.com/Tjiba)**
 
-**[💬 Discord](https://discord.gg/AbyVvwqmUF)** · **[🐛 Report a bug](https://github.com/Tjiba/HypixelSimpleChat/issues)** · **[📋 Changelog](https://modrinth.com/mod/skyblocksimplechat/changelog)**
+**[💬 Discord](https://discord.gg/AbyVvwqmUF)** · **[🐛 Report a bug](https://github.com/Tjiba/SkyBlockSimpleChat/issues)** · **[📋 Changelog](https://modrinth.com/mod/skyblocksimplechat/changelog)**
 
 ⭐ *If Simple Chat helps you, follow the project on Modrinth for updates!*
 
